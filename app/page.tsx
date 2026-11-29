@@ -15,8 +15,9 @@ import type { IngredientItem, ProductExploreItem } from "@/types/api";
 // 인기 성분(고정). 연결된 제품 수가 많고 구매 링크가 있는 성분(2026-11-29 B1·B2 → 오메가3·루테인. 비타민B 복합제·종합비타민이
 // B 카드 셋에 똑같이 걸려 겹쳤다, 백엔드 PLANNING.md "메인 인기 성분" 1). id는 환경마다 다를 수 있어 사전 이름으로 찾는다
 const POPULAR = ["아연", "비타민 D", "비타민 B6", "EPA와 DHA의 합", "루테인", "비타민 C"];
-// 사전 이름(고시 성분명)이 낯선 성분의 카드 제목. 검색 별칭(V23)과 같은 이름
-const CARD_LABEL: Record<string, string> = { "EPA와 DHA의 합": "오메가3" };
+// 사전 이름(고시 성분명)이 낯선 성분의 카드 제목. 검색 별칭(V23)과 같은 이름을 앞에 두고, "더 보기"로 간 탐색 화면이
+// 사전 이름으로 나와도 같은 성분인 줄 알게 괄호에 사전 이름을 같이 쓴다
+const CARD_LABEL: Record<string, string> = { "EPA와 DHA의 합": "오메가3(EPA와 DHA의 합)" };
 // 카드마다 보여줄 제품 수
 const TOP = 3;
 // 메인 영양제 소식 줄 수(초안 1번)
@@ -128,9 +129,9 @@ async function PopularCards() {
           className="flex w-[85%] shrink-0 snap-start flex-col rounded-card border border-line bg-white p-5 shadow-card sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-40px)/3)]"
         >
           <h3 className="text-lg font-extrabold text-ink">{CARD_LABEL[ing.name] ?? ing.name}</h3>
-          {/* 카드마다 경계를 둬 한 성분이 실패해도 나머지 카드는 보인다. 겹침을 빼려고 여섯 목록을 다 받은 뒤 함께 그린다 */}
+          {/* 카드마다 경계를 둬 한 성분이 실패해도 나머지 카드는 보인다. 카드 i는 앞 카드(0~i)의 결과가 오면 그린다 */}
           <Suspense fallback={<p className="mt-4 flex-1 text-sm text-ink-muted">불러오는 중…</p>}>
-            <TopProducts ing={ing} result={picked.then((r) => r[i])} />
+            <TopProducts ing={ing} result={picked[i]} />
           </Suspense>
           <Link href={`/explore?ingredient=${ing.id}`} className="mt-4 self-start text-sm font-bold text-brand-700 hover:underline">
             {CARD_LABEL[ing.name] ?? ing.name} 제품 더 보기 →
@@ -144,23 +145,36 @@ async function PopularCards() {
 type CardResult = { items: ProductExploreItem[] } | { error: string };
 
 // 카드 순서대로 앞 카드에 나온 제품을 건너뛰고 3개씩 고른다(복합제·종합비타민이 여러 카드에 같은 얼굴로 나오지 않게).
-// 성분마다 TOP × 카드 수만큼 받아, 앞 카드가 모두 가져가도 3개가 남는다
-async function pickTop(ingredients: IngredientItem[]): Promise<CardResult[]> {
-  const settled = await Promise.allSettled(
+// 성분마다 TOP × 카드 수만큼 받아, 앞 카드가 모두 가져가도 3개가 남는다. 요청은 한꺼번에 보내고, 고르기만 카드 순서대로
+// 이어 붙여 카드 i는 0~i번 응답만 기다린다. 돌려주는 프로미스는 실패하지 않는다(실패는 그 카드의 error)
+function pickTop(ingredients: IngredientItem[]): Promise<CardResult>[] {
+  const responses = ingredients.map((ing) =>
     // 구매 링크 있는 제품 먼저, 나머지는 판매 추정 제품 중 1일 함량 상위(백엔드 PLANNING.md "메인 인기 성분" 1, 2026-11-29). 살 수 없는 제품만 보이면 비교가 쓸모없다.
-    // "더 보기"(/explore)는 전체 목록이라 쿼리가 달라 서버 캐시를 같이 쓰지 않는다
-    ingredients.map((ing) => getExplore(`ingredient=${ing.id}&size=${TOP * POPULAR.length}&onSale=true`)),
+    // "더 보기"(/explore)는 전체 목록이라 쿼리가 달라 서버 캐시를 같이 쓰지 않는다. 실패를 바로 받아 두어 처리되지 않은 거부가 남지 않게 한다
+    getExplore(`ingredient=${ing.id}&size=${TOP * POPULAR.length}&onSale=true`).then(
+      (value) => ({ value }),
+      (reason: unknown) => ({ reason }),
+    ),
   );
   const seen = new Set<number>();
-  return settled.map((s, i) => {
-    if (s.status === "rejected") {
-      console.error(`메인 인기 성분: ${ingredients[i].name} 목록을 불러오지 못했습니다`, s.reason);
-      return { error: "불러오지 못했어요." };
-    }
-    if ("error" in s.value) return { error: s.value.error.message };
-    const items = s.value.data.items.filter((item) => !seen.has(item.id)).slice(0, TOP);
-    items.forEach((item) => seen.add(item.id));
-    return { items };
+  let prev: Promise<unknown> = Promise.resolve();
+  return ingredients.map((ing, i) => {
+    const card = prev.then(async (): Promise<CardResult> => {
+      const r = await responses[i];
+      try {
+        if ("reason" in r) throw r.reason;
+        if ("error" in r.value) return { error: r.value.error.message };
+        const items = r.value.data.items.filter((item) => !seen.has(item.id)).slice(0, TOP);
+        items.forEach((item) => seen.add(item.id));
+        return { items };
+      } catch (e) {
+        // 응답 모양이 다를 때도 이 카드만 실패로 보여 준다(메인 전체가 에러 화면으로 바뀌지 않게)
+        console.error(`메인 인기 성분: ${ing.name} 목록을 불러오지 못했습니다`, e);
+        return { error: "불러오지 못했어요." };
+      }
+    });
+    prev = card;
+    return card;
   });
 }
 
