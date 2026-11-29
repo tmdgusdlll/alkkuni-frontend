@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AFFILIATE_NOTICE } from "@/lib/affiliate";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AmountCell, barMaxOf } from "@/components/AmountCell";
@@ -72,7 +73,8 @@ export default function Home() {
           heading={
             <>
               <h2 className="text-2xl font-extrabold tracking-tight text-ink">인기 성분 비교</h2>
-              <p className="mt-1 text-ink-muted">많이 찾는 성분의 1일 함량 상위 제품이에요.</p>
+              {/* 제휴 링크가 순서에 영향을 주는 유일한 곳이라 정렬 기준을 밝힌다(백엔드 PLANNING.md "노출 순서·판매 필터" 예외) */}
+              <p className="mt-1 text-ink-muted">많이 찾는 성분의 제품을 구매 링크가 있는 제품부터 보여 드려요.</p>
             </>
           }
         >
@@ -80,6 +82,7 @@ export default function Home() {
             <PopularCards />
           </Suspense>
         </Carousel>
+        <p className="mt-3 text-xs break-keep text-ink-muted">{AFFILIATE_NOTICE}</p>
       </section>
 
       {/* 초안 1번 배치: 왼쪽 영양제 소식, 오른쪽 공식 데이터. 좁으면 위아래로 쌓인다 */}
@@ -138,7 +141,7 @@ async function PopularCards() {
 async function TopProducts({ ing }: { ing: IngredientItem }) {
   let res;
   try {
-    // 판매 추정 제품 중 1일 함량 상위(백엔드 PLANNING.md "노출 순서·판매 필터", 2026-11-22). 살 수 없는 제품만 보이면 비교가 쓸모없다.
+    // 구매 링크 있는 제품 먼저, 나머지는 판매 추정 제품 중 1일 함량 상위(백엔드 PLANNING.md "메인 인기 성분" 1, 2026-11-29). 살 수 없는 제품만 보이면 비교가 쓸모없다.
     // "더 보기"(/explore)는 전체 목록이라 쿼리가 달라 서버 캐시를 같이 쓰지 않는다
     res = await getExplore(`ingredient=${ing.id}&size=${TOP}&onSale=true`);
   } catch (e) {
@@ -154,9 +157,9 @@ async function TopProducts({ ing }: { ing: IngredientItem }) {
 
   return (
     <ol className="mt-4 flex flex-1 flex-col gap-4">
-      {rows.map(({ item, values }, i) => (
+      {/* 순번(1·2·3)은 함량 순위처럼 읽혀 두지 않는다. 링크 있는 제품이 함량과 상관없이 먼저 온다 */}
+      {rows.map(({ item, values }) => (
         <li key={item.id} className="flex gap-3">
-          <span className="w-4 shrink-0 pt-0.5 text-sm font-bold tabular-nums text-ink-muted">{i + 1}</span>
           <FormIcon form={item.form} imageUrl={item.imageUrl} size={48} />
           <div className="min-w-0 flex-1">
             <BrandLabel brand={item.brand} name={item.name} />
