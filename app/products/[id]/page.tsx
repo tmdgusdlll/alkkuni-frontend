@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AFFILIATE_NOTICE } from "@/lib/affiliate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
@@ -152,7 +153,6 @@ async function ProductContent({ params }: { params: PageProps<"/products/[id]">[
 }
 
 // 네이버 쇼핑 커넥트가 정한 대가성 문구 그대로. 버튼 바로 아래에 둔다(DESIGN.md 7.5)
-const AFFILIATE_NOTICE = "이 포스팅은 네이버 쇼핑 커넥트 활동의 일환으로, 판매 발생 시 수수료를 제공받습니다.";
 
 function PurchaseButton({ link }: { link: PurchaseLink }) {
   return (
