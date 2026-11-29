@@ -72,7 +72,7 @@ export default function Home() {
           heading={
             <>
               <h2 className="text-2xl font-extrabold tracking-tight text-ink">인기 성분 비교</h2>
-              <p className="mt-1 text-ink-muted">많이 찾는 성분의 1일 함량 상위 제품이에요.</p>
+              <p className="mt-1 text-ink-muted">많이 찾는 성분의 제품을 1일 함량과 함께 보여 드려요.</p>
             </>
           }
         >
@@ -138,7 +138,7 @@ async function PopularCards() {
 async function TopProducts({ ing }: { ing: IngredientItem }) {
   let res;
   try {
-    // 판매 추정 제품 중 1일 함량 상위(백엔드 PLANNING.md "노출 순서·판매 필터", 2026-11-22). 살 수 없는 제품만 보이면 비교가 쓸모없다.
+    // 구매 링크 있는 제품 먼저, 나머지는 판매 추정 제품 중 1일 함량 상위(백엔드 PLANNING.md "메인 인기 성분" 1, 2026-11-29). 살 수 없는 제품만 보이면 비교가 쓸모없다.
     // "더 보기"(/explore)는 전체 목록이라 쿼리가 달라 서버 캐시를 같이 쓰지 않는다
     res = await getExplore(`ingredient=${ing.id}&size=${TOP}&onSale=true`);
   } catch (e) {
