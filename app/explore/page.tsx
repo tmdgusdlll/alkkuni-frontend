@@ -9,6 +9,7 @@ import { Pagination } from "@/components/Pagination";
 import { ComparePanel } from "./ComparePanel";
 import { api } from "@/lib/api";
 import { getBrands, getCategories, getExplore, getIngredients } from "@/lib/queries";
+import { materialsOf } from "@/lib/concerns";
 import { displayUnitOf, isMicro, microToMg, productMeta } from "@/lib/format";
 import type { BrandItem, CategoryItem, ErrorBody, IngredientItem, ProductExploreResponse, ProductSearchResponse } from "@/types/api";
 
@@ -140,15 +141,15 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
       <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink">성분별 제품 목록</h1>
       <p className="mt-1 text-ink-muted">
         {!categoryLabel
-          ? "고른 성분이 모두 든 제품을 1일 함량 순서로 보여줘요."
+          ? "고른 성분이 모두 든 제품을 판매 중으로 보이는 제품부터, 1일 함량 순서로 보여줘요."
           : params.ingredients.length === 0
             ? `'${categoryLabel}' 기능성이 표시된 제품을 최신 신고순으로 보여줘요. 성분을 더하면 함량순으로 견줘요.`
-            : `'${categoryLabel}' 기능성이 표시된 제품 중 고른 성분이 모두 든 제품을 1일 함량 순서로 보여줘요.`}
+            : `'${categoryLabel}' 기능성이 표시된 제품 중 고른 성분이 모두 든 제품을 판매 중으로 보이는 제품부터, 1일 함량 순서로 보여줘요.`}
       </p>
 
       {params.ingredients.length === 0 && !params.category ? (
         <>
-          <Start dict={dict} categories={choosable} params={params} />
+          <Start dict={dict} params={params} />
           <div className="mt-8">
             <ProductSearch params={params} />
           </div>
@@ -166,6 +167,11 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
             categories={choosable}
             categoryLabel={categoryLabel}
           />
+          {params.ingredients.length === 0 && params.category && categoryLabel && (
+            <Suspense fallback={null}>
+              <ConcernMaterials params={params} dict={dict} category={params.category} label={categoryLabel} />
+            </Suspense>
+          )}
           <div className="mt-8 flex flex-wrap items-start gap-8">
             <section className="min-w-0 flex-[999_1_560px]">
               <ProductSearch params={params} />
@@ -205,7 +211,7 @@ function OverflowNotice({ params }: { params: Params }) {
 }
 
 // 성분·기능성을 아직 고르지 않은 처음 화면
-function Start({ dict, categories, params }: { dict: IngredientItem[]; categories: CategoryItem[] | null; params: Params }) {
+function Start({ dict, params }: { dict: IngredientItem[]; params: Params }) {
   const popular = POPULAR.flatMap((name) => dict.filter((i) => i.name === name));
   return (
     <section className="mt-8 rounded-hero bg-brand-50 px-6 py-12 text-center">
@@ -228,25 +234,17 @@ function Start({ dict, categories, params }: { dict: IngredientItem[]; categorie
         <QInput q={params.q} />
         <SubmitButton>보기</SubmitButton>
       </form>
-      {/* 성분을 몰라도 기능성으로 고르는 입구. 목록을 못 불러오면 숨긴다 */}
-      {categories && (
-        <>
-          <p className="mt-10 text-lg font-bold text-ink">성분을 모르면 기능성으로 찾아요</p>
-          <p className="mt-1 text-sm text-ink-muted">제품에 표시된 식약처 인정 기능성 문구로 나눴어요.</p>
-          <ul className="mt-5 flex flex-wrap justify-center gap-2">
-            {categories.map((c) => (
-              <li key={c.code}>
-                <Link
-                  href={exploreHref({ ...params, category: c.code })}
-                  className="inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-sm text-ink-soft hover:border-brand-500 hover:text-brand-700"
-                >
-                  {c.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {/* 성분을 몰라도 고민에서 시작하는 입구. 기능성 칩 24개를 나열하던 자리를 단계별 찾기 한 줄로 바꿨다(2026-11-30) */}
+      <Link
+        href="/concern"
+        className="mx-auto mt-10 flex max-w-[660px] flex-wrap items-center justify-between gap-3 rounded-card border border-brand-200 bg-white px-6 py-5 text-left hover:border-brand-500"
+      >
+        <span>
+          <span className="block font-bold text-ink">성분을 모르겠다면 고민부터 골라 보세요</span>
+          <span className="mt-0.5 block text-sm text-ink-muted">고민 → 원료 → 형태 세 단계로 좁혀 보여 드려요</span>
+        </span>
+        <span className="font-extrabold text-brand-700">건강고민으로 찾기 →</span>
+      </Link>
     </section>
   );
 }
@@ -743,6 +741,43 @@ function ExploreError({ params, error }: { params: Params; error: ErrorBody }) {
   );
 }
 
+// 기능성만 고른 화면에서 그 고민의 대표 원료로 함량순 비교를 여는 칸(lib/concerns.ts, 2026-11-30).
+// 원료를 고르면 지금 "+ 성분 추가"와 같이 ingredient가 붙어 함량순이 된다. 원료가 없는 고민은 칸을 숨긴다
+async function ConcernMaterials({ params, dict, category, label }: { params: Params; dict: IngredientItem[]; category: string; label: string }) {
+  const materials = materialsOf(category, dict);
+  if (materials.length === 0) return null;
+  const counts = await Promise.all(
+    materials.map(async (m) => {
+      try {
+        const res = await getExplore(`${new URLSearchParams({ category, ingredient: String(m.ing.id), size: "1" })}`);
+        return "error" in res ? null : res.data.totalCount;
+      } catch (e) {
+        console.error("성분 비교: 원료 제품 수를 불러오지 못했습니다", category, m.ing.name, e);
+        return null;
+      }
+    }),
+  );
+  return (
+    <section className="mt-6 rounded-panel border border-line bg-white p-6 shadow-card">
+      <h2 className="text-lg font-extrabold text-ink">&apos;{label}&apos; 고민에 많이 찾는 성분이에요!</h2>
+      <p className="mt-1 text-sm text-ink-muted">원료를 고르면 1일 함량이 많은 순서로 보여 드려요.</p>
+      <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
+        {materials.map((m, i) => (
+          <li key={m.ing.id}>
+            <Link
+              href={exploreHref({ ...params, ingredients: [m.ing.id], sort: "", page: 0 })}
+              className="flex items-center justify-between gap-3 rounded-tile border border-line px-4 py-3.5 hover:border-brand-500"
+            >
+              <span className="font-extrabold text-ink">{m.label}</span>
+              <span className="font-bold whitespace-nowrap text-brand-700">{counts[i] === null ? "-" : `${counts[i]!.toLocaleString()}개`} →</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // 비교 기준 설명과 배지 범례(DESIGN.md 8.2 사이드 안내). 순위가 효능 평가로 읽히지 않게 적는다
 function Guide({ params }: { params: Params }) {
   const categoryOnly = params.ingredients.length === 0;
@@ -766,6 +801,10 @@ function Guide({ params }: { params: Params }) {
         {!categoryOnly && (
           <>
             <li>순서는 고른 성분 하나의 1일 함량 순서예요. 제품이 더 좋다는 뜻은 아니에요.</li>
+            {/* 함량순만. 최신 신고순은 판매 추정을 보지 않는다(백엔드 PLANNING.md "노출 순서·판매 필터", 2026-11-30) */}
+            {params.sort !== "latest" && (
+              <li>함량순은 최근 생산실적이 있는 국내 제품을 먼저 보여줘요. 추정이라 판매 중인데 뒤에 있는 제품도 있어요.</li>
+            )}
             <li>막대는 이 페이지에서 가장 많은 값에 견준 길이예요.</li>
             <li>기준치는 비타민·무기질은 영양성분 기준치, 기능성 원료는 식약처 고시 1일 섭취량의 최솟값이에요.</li>
             <li>같은 성분이 여러 번 적힌 제품(멀티팩 등)은 합치지 않고 따로 보여줘요.</li>

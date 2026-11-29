@@ -104,6 +104,10 @@ function Results({ params, data }: { params: Params; data: ProductSearchResponse
               성분 <b className="text-ink">{ingredient.name}</b> · 함량은 이 성분의 1일 함량이에요. <BasisHelp />
             </div>
           )}
+          {/* 함량순은 판매 추정 단계를 함량보다 앞에 둔다(백엔드 PLANNING.md "노출 순서·판매 필터", 2026-11-30) */}
+          {params.sort === "amount" && (
+            <p className="mt-1 text-sm text-ink-muted">판매 중으로 보이는 제품부터, 1일 함량 순서로 보여 드려요.</p>
+          )}
           {/* 검색어가 브랜드 표기면 이름에 검색어가 없는 그 브랜드 제품("애터미" → "ATOMY …")도 더해져 이유를 알린다 */}
           {data.matchedBrand && (
             <p className="mt-1 text-sm text-ink-muted">
