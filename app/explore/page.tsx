@@ -128,6 +128,8 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
   const categoryLabel = categoryByCode.get(params.category)?.label;
   // 목록 조건만의 key. 담은 제품(ids)·검색어만 바뀌면 목록·필터에 "불러오는 중"을 다시 띄우지 않는다(API는 getExplore 캐시)
   const listKey = String(toQuery(params));
+  // 최신 신고순은 판매 추정을 보지 않는다(Guide와 같은 기준)
+  const order = params.sort === "latest" ? "최신 신고순으로" : "판매 중으로 보이는 제품부터, 1일 함량 순서로";
 
   return (
     <>
@@ -141,10 +143,10 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
       <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink">성분별 제품 목록</h1>
       <p className="mt-1 text-ink-muted">
         {!categoryLabel
-          ? "고른 성분이 모두 든 제품을 판매 중으로 보이는 제품부터, 1일 함량 순서로 보여줘요."
+          ? `고른 성분이 모두 든 제품을 ${order} 보여줘요.`
           : params.ingredients.length === 0
             ? `'${categoryLabel}' 기능성이 표시된 제품을 최신 신고순으로 보여줘요. 성분을 더하면 함량순으로 견줘요.`
-            : `'${categoryLabel}' 기능성이 표시된 제품 중 고른 성분이 모두 든 제품을 판매 중으로 보이는 제품부터, 1일 함량 순서로 보여줘요.`}
+            : `'${categoryLabel}' 기능성이 표시된 제품 중 고른 성분이 모두 든 제품을 ${order} 보여줘요.`}
       </p>
 
       {params.ingredients.length === 0 && !params.category ? (
@@ -746,10 +748,14 @@ function ExploreError({ params, error }: { params: Params; error: ErrorBody }) {
 async function ConcernMaterials({ params, dict, category, label }: { params: Params; dict: IngredientItem[]; category: string; label: string }) {
   const materials = materialsOf(category, dict);
   if (materials.length === 0) return null;
+  // 개수와 링크를 같은 조건으로 만든다(지금 걸린 형태·브랜드·제외 필터까지 같이 센다)
+  const targetOf = (id: number): Params => ({ ...params, ingredients: [id], sort: "", page: 0 });
   const counts = await Promise.all(
     materials.map(async (m) => {
       try {
-        const res = await getExplore(`${new URLSearchParams({ category, ingredient: String(m.ing.id), size: "1" })}`);
+        const q = toQuery(targetOf(m.ing.id));
+        q.set("size", "1");
+        const res = await getExplore(String(q));
         return "error" in res ? null : res.data.totalCount;
       } catch (e) {
         console.error("성분 비교: 원료 제품 수를 불러오지 못했습니다", category, m.ing.name, e);
@@ -765,7 +771,7 @@ async function ConcernMaterials({ params, dict, category, label }: { params: Par
         {materials.map((m, i) => (
           <li key={m.ing.id}>
             <Link
-              href={exploreHref({ ...params, ingredients: [m.ing.id], sort: "", page: 0 })}
+              href={exploreHref(targetOf(m.ing.id))}
               className="flex items-center justify-between gap-3 rounded-tile border border-line px-4 py-3.5 hover:border-brand-500"
             >
               <span className="font-extrabold text-ink">{m.label}</span>

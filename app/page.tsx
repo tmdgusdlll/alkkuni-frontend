@@ -216,7 +216,7 @@ async function TopProducts({ ing, result }: { ing: IngredientItem; result: Promi
   );
 }
 
-// 초안 1번 바로가기 4칸. 기능이 없는 칸은 DESIGN.md 7.7 "준비 중"(점선 + 노랑 배지, 링크 없음).
+// 초안 1번 바로가기 5칸. 기능이 없는 칸은 DESIGN.md 7.7 "준비 중"(점선 + 노랑 배지, 링크 없음).
 // 기능이 생기면 href를 채운다(내 서랍·회수 알림은 로그인 뒤, AI 도우미는 API 뒤)
 const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; icon: React.ReactNode }[] = [
   {

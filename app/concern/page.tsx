@@ -121,9 +121,16 @@ function PickConcern({ categories }: { categories: CategoryItem[] }) {
           <ul className="mt-2 flex flex-wrap gap-2">
             {g.codes.flatMap((code) => byCode.get(code) ?? []).map((c) => (
               <li key={c.code}>
-                <Link href={`/concern?${query({ category: c.code })}`} className={CHIP}>
-                  {c.label} <small className="text-xs text-ink-muted">{c.productCount.toLocaleString()}</small>
-                </Link>
+                {/* 0개 고민은 보이되 고를 수 없다(형태 단계·/explore와 같게) */}
+                {c.productCount === 0 ? (
+                  <span aria-disabled="true" className={`${CHIP} cursor-not-allowed opacity-40`}>
+                    {c.label} <small className="text-xs">0</small>
+                  </span>
+                ) : (
+                  <Link href={`/concern?${query({ category: c.code })}`} className={CHIP}>
+                    {c.label} <small className="text-xs text-ink-muted">{c.productCount.toLocaleString()}</small>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -201,9 +208,14 @@ async function PickForm({ category, material, form }: Cond) {
       </fieldset>
       <div className="mt-6 flex items-center justify-between gap-3">
         <Back href={`/concern?${query({ category: category.code })}`}>원료 다시 고르기</Back>
-        <button type="submit" className="h-11 rounded-full bg-brand-700 px-6 font-bold text-white hover:bg-brand-800">
-          결과 보기
-        </button>
+        {/* 고른 원료+고민 제품이 0개면 갈 결과가 없다. 개수를 못 불러온(null) 때는 결과 화면에서 확인하게 둔다 */}
+        {all === 0 ? (
+          <p className="text-sm text-ink-muted">조건에 맞는 제품이 없어요.</p>
+        ) : (
+          <button type="submit" className="h-11 rounded-full bg-brand-700 px-6 font-bold text-white hover:bg-brand-800">
+            결과 보기
+          </button>
+        )}
       </div>
     </form>
   );
