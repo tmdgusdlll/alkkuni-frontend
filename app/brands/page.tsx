@@ -16,7 +16,7 @@ export default function BrandsPage() {
       <h1 className="text-2xl font-extrabold tracking-tight text-ink">브랜드로 찾기</h1>
       {/* 브랜드는 제품명 앞 표기로만 묶여(백엔드 브랜드 사전) 이름에 브랜드가 없는 제품은 빠진다. 개수가 전부로 읽히지 않게 적는다 */}
       <p className="mt-1 text-sm text-ink-muted">
-        브랜드를 누르면 그 브랜드 제품을 검색해요. 제품 수는 제품명에 브랜드가 적힌 국내용 제품만 센 값이라 실제보다 적을 수 있어요.
+        브랜드를 누르면 그 브랜드 제품을 검색해요. 제품 수는 제품명에 브랜드가 적힌 국내용 제품만 센 값이에요. 검색 결과에는 수출용 제품과 이름이 비슷한 제품도 함께 나와요.
       </p>
       <Suspense fallback={<p className="mt-10 text-center text-ink-muted">불러오는 중…</p>}>
         <BrandList />
@@ -32,8 +32,8 @@ async function BrandList() {
   await connection();
   const brands = await getBrands();
   const groups = groupByInitial(brands);
-  // 링크·제휴와 상관없이 국내용 제품 수로만 고른다(REVIEW.md 신뢰). 판매량 순위로 읽히지 않게 문구를 단다
-  const top = [...brands].sort((a, b) => b.domesticCount - a.domesticCount).slice(0, TOP);
+  // 백엔드 정렬(국내용 제품 수 순) 그대로 앞에서 자른다. 링크·제휴와 상관없다(REVIEW.md 신뢰). 판매량 순위로 읽히지 않게 문구를 단다
+  const top = brands.slice(0, TOP);
 
   return (
     // 시안 D(2026-11-30): 넓은 화면은 왼쪽 세로 초성표, 폰은 위 가로 띠
