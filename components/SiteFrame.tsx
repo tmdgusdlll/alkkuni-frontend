@@ -9,7 +9,8 @@ import { MainNav, NavLinks } from "./MainNav";
 export function SiteHeader() {
   return (
     <header className="border-b border-line bg-white">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-6">
+      {/* 메뉴 3개(브랜드 추가)부터 360px 폰에서 18px 넘쳐, 폰에서만 간격을 줄인다 */}
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-6 sm:gap-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight text-ink hover:text-ink">
           <span aria-hidden="true" className="grid size-8 place-items-center rounded-[10px] bg-brand-100 text-brand-700">
             {/* 알약 아이콘 */}
