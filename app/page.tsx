@@ -216,7 +216,7 @@ async function TopProducts({ ing, result }: { ing: IngredientItem; result: Promi
   );
 }
 
-// 초안 1번 바로가기 4칸. 기능이 없는 칸은 DESIGN.md 7.7 "준비 중"(점선 + 노랑 배지, 링크 없음).
+// 초안 1번 바로가기 5칸. 기능이 없는 칸은 DESIGN.md 7.7 "준비 중"(점선 + 노랑 배지, 링크 없음).
 // 기능이 생기면 href를 채운다(내 서랍·회수 알림은 로그인 뒤, AI 도우미는 API 뒤)
 const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; icon: React.ReactNode }[] = [
   {
@@ -225,6 +225,19 @@ const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; ico
     href: "/explore",
     tone: "bg-brand-100 text-brand-700",
     icon: <path d="M5 7h14M5 12h10M5 17h6" />,
+  },
+  {
+    // 성분을 몰라도 고민에서 시작하는 단계별 찾기(2026-11-30)
+    title: "건강고민으로 찾기",
+    desc: "고민 → 원료 → 형태",
+    href: "/concern",
+    tone: "bg-brand-100 text-brand-700",
+    icon: (
+      <>
+        <circle cx="11" cy="11" r="6" />
+        <path d="M20 20l-4.5-4.5M11 8.5v5M8.5 11h5" />
+      </>
+    ),
   },
   {
     title: "내 서랍",
@@ -252,8 +265,9 @@ const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; ico
 ];
 
 function Shortcuts() {
+  // 5칸(2026-11-30 건강고민 추가)이 넓은 화면 한 줄에 들어가게 최소 폭을 줄이고, 좁은 칸에서 제목이 글자 중간에서 끊기지 않게 낱말 단위로 줄바꿈한다
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
       {SHORTCUTS.map((s) => {
         const body = (
           <>
@@ -262,7 +276,7 @@ function Shortcuts() {
                 {s.icon}
               </svg>
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 break-keep">
               <span className="block font-bold text-ink">{s.title}</span>
               <span className="mt-0.5 block text-sm text-ink-muted">{s.desc}</span>
             </span>
@@ -271,15 +285,15 @@ function Shortcuts() {
         return (
           <li key={s.title}>
             {s.href ? (
-              <Link href={s.href} className="flex h-full items-center gap-4 rounded-card border border-line bg-white p-5 shadow-card hover:border-brand-500">
+              <Link href={s.href} className="flex h-full items-center gap-3 rounded-card border border-line bg-white p-4 shadow-card hover:border-brand-500">
                 {body}
               </Link>
             ) : (
               // 누를 수 없는 칸. 링크가 아니라 키보드 초점도 받지 않는다
-              <div className="relative flex h-full items-center gap-4 rounded-card border-2 border-dashed border-line bg-white p-5">
+              <div className="relative flex h-full items-center gap-3 rounded-card border-2 border-dashed border-line bg-white p-4">
                 {body}
-                {/* 제목이 길어도 줄바꿈되지 않게 오른쪽 위에 둔다 */}
-                <span className="absolute top-2.5 right-2.5 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>
+                {/* 제목과 겹치지 않게 카드 위 테두리에 걸쳐 둔다(5칸이 되며 칸이 좁아졌다, 2026-11-30) */}
+                <span className="absolute -top-2.5 right-3 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>
               </div>
             )}
           </li>
