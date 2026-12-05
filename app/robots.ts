@@ -6,7 +6,7 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      // AI 학습용 수집기는 모두 막는다(2026-12-05 사용자). 2026-11-21 GPTBot이 /explore 조합 URL로 하루 약 13만 건을 불러
+      // AI 학습용 수집기는 모두 막는다(2026-12-05 사용자). 2026-11-20 GPTBot이 /explore 조합 URL로 하루 약 13만 건을 불러
       // CloudFront 무료 플랜 요청 허용량을 다 썼고, 검색 엔진에 공개하면 더 몰린다. 검색 유입에는 영향이 없다:
       // Google-Extended·Applebot-Extended는 학습 사용 여부만 정하는 이름이라 Googlebot·Applebot 검색 색인과 별개다.
       // AI 검색·사용자 요청으로 읽는 봇(OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot)은

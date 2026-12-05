@@ -12,6 +12,8 @@ import type { CategoryItem, IngredientItem } from "@/types/api";
 export const metadata: Metadata = {
   title: "건강고민으로 찾기",
   description: "고민 → 원료 → 형태 세 단계로 좁혀 식약처 인정 기능성 제품을 함량순으로 보여 드려요",
+  // 단계마다 쿼리가 붙은 주소(고민 × 원료 × 형태)가 같은 제목으로 따로 색인되지 않게 첫 화면으로 묶는다
+  alternates: { canonical: "/concern" },
 };
 
 // 결과에 보여 줄 제품 수. 나머지는 성분 비교 화면으로 넘긴다
@@ -50,7 +52,13 @@ async function ConcernContent({ searchParams }: { searchParams: PageProps<"/conc
     [categories, dict] = await Promise.all([getCategories(), getIngredients()]);
   } catch (e) {
     console.error("건강고민: 카테고리·성분 목록을 불러오지 못했습니다", e);
-    return <Message>고민 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</Message>;
+    // 상태는 200으로 나가므로 이 화면이 색인되지 않게 막는다(React가 head로 올림)
+    return (
+      <>
+        <meta name="robots" content="noindex" />
+        <Message>고민 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</Message>
+      </>
+    );
   }
 
   // 주소를 손으로 고쳐도 500이 아니라 맞는 단계로 돌아간다: 모르는 고민 → 1단계, 그 고민에 없는 원료 → 2단계, 모르는 형태 → 무시

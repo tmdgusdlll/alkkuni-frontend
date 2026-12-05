@@ -62,7 +62,7 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
     - [x] `app/layout.tsx` metadata의 `robots: { index: false, follow: false }`를 지운다(모든 페이지가 물려받는 noindex). 로그인 뒤 화면(내 서랍·알림 설정 등)은 그 페이지에만 noindex를 남긴다
     - [x] `app/robots.ts`에 `sitemap` 주소를 넣는다. `disallow`로 색인을 막으려 하지 않는다(크롤러가 noindex를 못 읽어 외부 링크로 알려진 URL이 "URL만 있는 결과"로 색인됨). Disallow는 크롤링 양을 막는 용도로만 쓴다: AI 학습용 수집기 전체(2026-11-21 `GPTBot`만 → 2026-12-05 모두), 쿼리 붙은 `/explore?`·`/search?`
     - [x] 백엔드 Nginx(또는 CloudFront)에 `X-Robots-Tag: noindex`를 넣었다면 제거(백엔드 PR). 남아 있으면 metadata를 지워도 색인되지 않는다. Nginx에는 없다(2026-12-05 `deploy/nginx/default.conf` 확인). CloudFront는 배포 뒤 아래 "확인"의 `curl -I`로 본다
-    - [x] `app/sitemap.ts`: 메인·`/explore`·`/concern`·`/brands`와 제품 상세 중 판매 추정 제품(1차, 로컬 12,071개). id는 백엔드 `GET /api/products/sitemap`(백엔드 PR `feat/sitemap-product-ids`)에서 받는다. **백엔드 PR을 먼저 머지·배포한다**(없으면 `/sitemap.xml`이 500)
+    - [x] `app/sitemap.ts`: 메인·`/explore`·`/concern`·`/brands`·`/news`와 제품 상세 중 판매 중으로 보는 제품(판매 추정이거나 상세 구매 링크 있음. 1차, 로컬 12,071개). id는 백엔드 `GET /api/products/sitemap`(백엔드 PR #77)에서 받는다. **백엔드 PR을 먼저 머지·배포한다**(없으면 `/sitemap.xml`이 500)
     - [ ] 2차: 1주 동안 CloudFront 사용량·WAF·Search Console·web 메모리를 본 뒤 상세 전체(46,735개)로 넓힌다(백엔드 API 조건만 바꾸면 된다)
     - [x] 없는 제품 상세의 색인: 고치지 않는다(2026-12-02 확인). 상태는 200이지만 Next가 `<meta name="robots" content="noindex"/>`를 넣어 색인되지 않는다(작업 로그 2026-12-02)
     - [ ] Search Console·서치어드바이저에 sitemap 제출
@@ -107,15 +107,20 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 작업 로그
 
-### 2026-12-05 (검색 엔진 공개, `feat/search-engine-open`)
+### 2026-12-05 (검색 엔진 공개, `feat/search-engine-open`, PR #30)
 - 여는 조건이던 백엔드 부하 테스트가 끝났다(수집기 줄인 버전 5·10 RPS 각 10분: p95 40·29ms, 실패 0, web 메모리 67→104MiB. 백엔드 PROGRESS 2026-12-05).
 - `app/layout.tsx`의 사이트 전체 noindex를 지웠다. 로그인 뒤 화면은 아직 없어 페이지별 noindex를 남길 곳이 없다(만들 때 그 페이지에 넣는다).
 - AI 학습용 수집기를 모두 막았다(사용자). 전에는 실제로 몰려온 GPTBot만 막고 "로그에 나타나면 더한다"였는데, 공개하면 더 몰리고 한 번 몰리면 CloudFront 무료 허용량이 하루에 닳는다(11-20 약 13만 건). 목록: GPTBot, ClaudeBot, anthropic-ai, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot, cohere-ai, Diffbot. AI 검색·사용자 요청 봇(OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot)은 방문자를 데려와 열어 둔다. robots.txt를 지키지 않는 봇은 못 막는다(Nginx 호출 제한·WAF 몫).
 - `/search?`를 Disallow에 더했다. 검색어마다 URL이 생기고 검색은 백엔드에서 가장 비싼 요청이다(부하 테스트). `/explore?`처럼 외부 링크로 알려진 URL은 "URL만 있는 결과"로 색인될 수 있지만 크롤링 양을 막는 쪽을 골랐다.
-- sitemap 1차 상세는 판매 추정 제품만(사용자). 전체 46,735개를 한 번에 알리지 않는 이유는 수집기 측정에서 web 메모리가 계속 조금씩 올랐기 때문이다(상한 256MiB). 1주 지켜보고 넓힌다.
+- sitemap 1차 상세는 판매 추정 제품과 상세 구매 링크가 있는 제품만(사용자, 메인 카드의 `onSale`과 같은 조건). 전체 46,735개를 한 번에 알리지 않는 이유는 수집기 측정에서 web 메모리가 계속 조금씩 올랐기 때문이다(상한 256MiB). 1주 지켜보고 넓힌다.
 - sitemap은 요청 때 만들고(`connection()`, 빌드가 백엔드를 부르지 않게) id 목록을 시간 단위로 캐시한다. 백엔드가 실패하면 500이다. 목록 화면 4개만 든 sitemap을 200으로 주면 검색 엔진이 그것을 온전한 sitemap으로 받는다.
 - `lastModified`는 넣지 않는다. 상세 화면이 바뀐 날을 정확히 아는 값이 없다(백엔드 PROGRESS 2026-12-05).
-- 로컬 확인(빌드한 standalone + 로컬 백엔드): `/robots.txt`에 학습용 봇 11개 Disallow·`/explore?`·`/search?`·Sitemap 줄, `/sitemap.xml` 200·URL 12,075개(4 + 12,071)·두 번째 요청 6ms(캐시), `/`·`/explore`·`/products/14`에 noindex 없음, 없는 제품(`/products/99999999`)은 noindex 그대로, 백엔드를 끈 서버는 `/sitemap.xml` 500·`/robots.txt` 200(배포 헬스 체크 무관). 백엔드 없이 `npm run build`, `npm run lint`(오류 0) 통과.
+- 로컬 확인(빌드한 standalone + 로컬 백엔드): `/robots.txt`에 학습용 봇 11개 Disallow·`/explore?`·`/search?`·Sitemap 줄, `/sitemap.xml` 200·URL 12,076개(5 + 12,071)·두 번째 요청 6ms(캐시), `/`·`/explore`·`/products/14`에 noindex 없음, 없는 제품(`/products/99999999`)은 noindex 그대로, 백엔드를 끈 서버는 `/sitemap.xml` 500·`/robots.txt` 200(배포 헬스 체크 무관). 백엔드 없이 `npm run build`, `npm run lint`(오류 0) 통과.
+- `/code-review`(Important 1·Nit 3) 반영:
+  - (Important) 백엔드 오류 화면이 색인될 수 있었다. 화면이 스트리밍돼 상태가 200으로 나가고, 전에는 사이트 전체 noindex가 이 경우를 덮었다. `LoadError`(각 `error.tsx`)와 `/concern`의 실패 문구에 `<meta name="robots" content="noindex">`를 넣었다. `/concern`은 서버가 그려 HTML에 바로 들어가고, `LoadError`는 브라우저에서 그려져 JS를 실행하는 수집기(Googlebot)만 본다(HTML만 읽는 수집기에는 "불러오는 중…"만 보인다. 404처럼 상태를 바꾸려면 조회를 Suspense 밖으로 빼야 해서 하지 않았다, 2026-12-02 기록과 같은 이유). 백엔드를 끈 서버에서 확인: `/concern` HTML에 noindex, `/products/14`는 브라우저에서 `<head>`에 noindex.
+  - canonical: `/concern`(쿼리로 단계가 나뉘는 주소), `/news`(`?page=`), 상세(`/products/014`·`?ref=`)가 같은 제목으로 따로 색인되지 않게 `alternates.canonical`을 줬다. 로컬에서 네 주소 모두 canonical 확인.
+  - sitemap에 `/news`를 더했다. 메뉴에 없어 메인의 "더 보기"로만 발견되는 화면이다.
+  - GPTBot이 몰린 날짜를 11-20으로 맞췄다(`app/robots.ts` 주석이 막은 날인 11-21로 적혀 있었다. 백엔드 PROGRESS: 11-20 하루 약 13만 건, 11-21 차단).
 
 ### 2026-12-02 (없는 제품 상세 상태 코드, 검색 엔진 여는 조건)
 - 없는 제품 상세(`/products/abc`)를 로컬에서 확인: HTTP 200, "제품을 찾을 수 없어요" 화면, `noindex` 메타(사이트 전체 `noindex, nofollow`와 별개로 Next가 넣음). Googlebot User-Agent도 200. 상세는 params를 `<Suspense>` 안에서 읽어(cacheComponents) 스트리밍이 먼저 시작되고, 그 뒤 `notFound()`는 상태를 못 바꾼다. Next 16 문서(`not-found.md`, `loading.md` "Status codes")대로 이때 noindex를 넣어 검색 결과에서 빠진다(soft 404).
