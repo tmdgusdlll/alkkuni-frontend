@@ -52,18 +52,19 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
   - [ ] CD: Dockerfile(standalone), web 전용 compose·`deploy-web.sh`, `ci-cd.yml` deploy(ECR `alkkuni-web` → SSM), 검색 색인 차단(`noindex`) (PR #12, 브랜치 `feat/deploy`)
   - [ ] CloudFront·도메인(백엔드 Nginx PR과 콘솔 작업, 백엔드 `docs/PROGRESS.md` 2단계)
 - [ ] 로그인 이후: 로그인, 내 서랍, 알림 설정
-- [ ] **검색 엔진 공개** (2026-11-18 정함. 로그인이 완성된 뒤. 그 전엔 공개 사이트지만 검색으로는 들어오지 않게 막아 둔다)
-  - 여는 조건: 소셜 로그인 3종(카카오·네이버·구글)이 운영 도메인에서 동작하고, 내 서랍까지 쓸 수 있을 때. 첫 방문자가 검색으로 들어와 로그인에서 막히면 다시 오지 않는다.
+- [ ] **검색 엔진 공개** (2026-11-18 정함, 2026-12-02 여는 조건 바꿈. 그 전엔 공개 사이트지만 검색으로는 들어오지 않게 막아 둔다)
+  - 여는 조건(2026-12-02 사용자): 백엔드 부하 테스트(노션 계획 5단계 "수집기")로 상세 페이지를 초당 몇 개까지 안전하게 수집할 수 있는지(N) 확인한 뒤. 로그인은 기다리지 않는다. 화면에 로그인 버튼이 없고 "내 서랍" 카드도 링크가 비어 있어 검색으로 온 방문자가 로그인에서 막힐 길이 없다. 처음 조건(로그인 3종 + 내 서랍, 2026-11-18)은 첫 방문자가 로그인에서 막히면 다시 오지 않는다는 이유였다.
   - **미리 할 것** (noindex 상태에서도 할 수 있음, 2026-11-19 정함)
     - [x] 이름·메타데이터: title 템플릿(`%s | 알꾼이`), 페이지별 `title`·`description`, `openGraph.siteName`, `metadataBase`, 대표 이미지(`app/opengraph-image.png`), 메인 `WebSite` JSON-LD(`alternateName` 알꾼·alkkuni). 도메인에 서비스 이름이 없어서다. 카카오톡 미리보기·다음 검색 크롤러에도 `<head>`에 메타데이터가 들어가게 `htmlLimitedBots`에 더했다 (PR #13)
     - [x] Google Search Console·네이버 서치어드바이저에 사이트 등록. Google은 도메인 속성(Route 53 TXT, 2026-11-06 OAuth 준비 때 이미 확인), 네이버는 DNS 확인이 없어 `naver-site-verification` 메타 태그(`app/layout.tsx`). sitemap 제출은 로그인 뒤
     - [ ] 대표 이미지 교체: 회수 알림이 나오면(백엔드 4단계) 오른쪽 위 함량 비교 카드를 "식약처 공공데이터"·"회수 알림" 배지로 바꾼다(2026-11-19 시안 C3). 그 전에 넣으면 없는 기능을 광고하게 된다
-  - **로그인 뒤**
-    - [ ] `app/layout.tsx` metadata의 `robots: { index: false, follow: false }`를 지운다(모든 페이지가 물려받는 noindex). 로그인 뒤 화면(내 서랍·알림 설정 등)은 그 페이지에만 noindex를 남긴다
-    - [ ] `app/robots.ts`에 `sitemap` 주소를 넣는다. `disallow`로 색인을 막으려 하지 않는다(크롤러가 noindex를 못 읽어 외부 링크로 알려진 URL이 "URL만 있는 결과"로 색인됨). 이미 있는 `GPTBot` 전체·`/explore?`(쿼리 붙은 조합 URL) Disallow는 크롤링 양을 막는 용도라 그대로 둔다(2026-11-21)
-    - [ ] 백엔드 Nginx(또는 CloudFront)에 `X-Robots-Tag: noindex`를 넣었다면 제거(백엔드 PR). 남아 있으면 metadata를 지워도 색인되지 않는다
-    - [ ] `app/sitemap.ts`: 메인·`/explore`와 제품 상세(제품 수가 많아 백엔드에 id 목록 API가 필요한지 그때 본다)
-    - [ ] 없는 제품 상세가 HTTP 200인 것을 404로(아래 "다음 할 일"의 기존 메모). 안 고치면 빈 페이지가 색인된다
+  - **공개 때** (부하 테스트 뒤, 2026-12-02 "로그인 뒤"에서 바꿈)
+    - [x] `app/layout.tsx` metadata의 `robots: { index: false, follow: false }`를 지운다(모든 페이지가 물려받는 noindex). 로그인 뒤 화면(내 서랍·알림 설정 등)은 그 페이지에만 noindex를 남긴다
+    - [x] `app/robots.ts`에 `sitemap` 주소를 넣는다. `disallow`로 색인을 막으려 하지 않는다(크롤러가 noindex를 못 읽어 외부 링크로 알려진 URL이 "URL만 있는 결과"로 색인됨). Disallow는 크롤링 양을 막는 용도로만 쓴다: AI 학습용 수집기 전체(2026-11-21 `GPTBot`만 → 2026-12-05 모두), 쿼리 붙은 `/explore?`·`/search?`
+    - [x] 백엔드 Nginx(또는 CloudFront)에 `X-Robots-Tag: noindex`를 넣었다면 제거(백엔드 PR). 남아 있으면 metadata를 지워도 색인되지 않는다. Nginx에는 없다(2026-12-05 `deploy/nginx/default.conf` 확인). CloudFront는 배포 뒤 아래 "확인"의 `curl -I`로 본다
+    - [x] `app/sitemap.ts`: 메인·`/explore`·`/concern`·`/brands`와 제품 상세 중 판매 추정 제품(1차, 로컬 12,071개). id는 백엔드 `GET /api/products/sitemap`(백엔드 PR `feat/sitemap-product-ids`)에서 받는다. **백엔드 PR을 먼저 머지·배포한다**(없으면 `/sitemap.xml`이 500)
+    - [ ] 2차: 1주 동안 CloudFront 사용량·WAF·Search Console·web 메모리를 본 뒤 상세 전체(46,735개)로 넓힌다(백엔드 API 조건만 바꾸면 된다)
+    - [x] 없는 제품 상세의 색인: 고치지 않는다(2026-12-02 확인). 상태는 200이지만 Next가 `<meta name="robots" content="noindex"/>`를 넣어 색인되지 않는다(작업 로그 2026-12-02)
     - [ ] Search Console·서치어드바이저에 sitemap 제출
   - 확인: `curl -s https://<도메인>/ | grep noindex`가 비고 `curl -I`에 `X-Robots-Tag`가 없음, Search Console URL 검사가 "색인 생성 가능"
 
@@ -85,8 +86,6 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
   - 백엔드 없이(`API_URL=http://localhost:1`) `npm run build`, `npm run lint` 통과.
   - 1280px·390px 화면, 390px 가로 넘침 없음. 메뉴 활성(`/` 홈, `/explore` 성분 비교). 인기 성분 화살표(처음 `‹` 꺼짐, `›`로 B1·B2·C, 끝에서 `›` 꺼짐, 390px 한 장씩). 히어로 칩 5개 검색 결과 있음.
 
-- 없는 제품은 화면만 "제품을 찾을 수 없어요"이고 HTTP 상태는 200이다(상세). 검색 엔진에 상세를 노출할 때(배포 뒤) 404 상태가 필요하면 다시 본다.
-
 ### 백엔드에 걸린 것
 
 - 검색 "검수 대기" 배지: 백엔드 PR #27(`feat/search-upper-limit`)이 머지됐다. 배포 뒤 운영에서 뜨는지 본다.
@@ -107,6 +106,21 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 - 2026-11-09 레포 기본 설정 (PR #1)
 
 ## 작업 로그
+
+### 2026-12-05 (검색 엔진 공개, `feat/search-engine-open`)
+- 여는 조건이던 백엔드 부하 테스트가 끝났다(수집기 줄인 버전 5·10 RPS 각 10분: p95 40·29ms, 실패 0, web 메모리 67→104MiB. 백엔드 PROGRESS 2026-12-05).
+- `app/layout.tsx`의 사이트 전체 noindex를 지웠다. 로그인 뒤 화면은 아직 없어 페이지별 noindex를 남길 곳이 없다(만들 때 그 페이지에 넣는다).
+- AI 학습용 수집기를 모두 막았다(사용자). 전에는 실제로 몰려온 GPTBot만 막고 "로그에 나타나면 더한다"였는데, 공개하면 더 몰리고 한 번 몰리면 CloudFront 무료 허용량이 하루에 닳는다(11-20 약 13만 건). 목록: GPTBot, ClaudeBot, anthropic-ai, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot, cohere-ai, Diffbot. AI 검색·사용자 요청 봇(OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot)은 방문자를 데려와 열어 둔다. robots.txt를 지키지 않는 봇은 못 막는다(Nginx 호출 제한·WAF 몫).
+- `/search?`를 Disallow에 더했다. 검색어마다 URL이 생기고 검색은 백엔드에서 가장 비싼 요청이다(부하 테스트). `/explore?`처럼 외부 링크로 알려진 URL은 "URL만 있는 결과"로 색인될 수 있지만 크롤링 양을 막는 쪽을 골랐다.
+- sitemap 1차 상세는 판매 추정 제품만(사용자). 전체 46,735개를 한 번에 알리지 않는 이유는 수집기 측정에서 web 메모리가 계속 조금씩 올랐기 때문이다(상한 256MiB). 1주 지켜보고 넓힌다.
+- sitemap은 요청 때 만들고(`connection()`, 빌드가 백엔드를 부르지 않게) id 목록을 시간 단위로 캐시한다. 백엔드가 실패하면 500이다. 목록 화면 4개만 든 sitemap을 200으로 주면 검색 엔진이 그것을 온전한 sitemap으로 받는다.
+- `lastModified`는 넣지 않는다. 상세 화면이 바뀐 날을 정확히 아는 값이 없다(백엔드 PROGRESS 2026-12-05).
+- 로컬 확인(빌드한 standalone + 로컬 백엔드): `/robots.txt`에 학습용 봇 11개 Disallow·`/explore?`·`/search?`·Sitemap 줄, `/sitemap.xml` 200·URL 12,075개(4 + 12,071)·두 번째 요청 6ms(캐시), `/`·`/explore`·`/products/14`에 noindex 없음, 없는 제품(`/products/99999999`)은 noindex 그대로, 백엔드를 끈 서버는 `/sitemap.xml` 500·`/robots.txt` 200(배포 헬스 체크 무관). 백엔드 없이 `npm run build`, `npm run lint`(오류 0) 통과.
+
+### 2026-12-02 (없는 제품 상세 상태 코드, 검색 엔진 여는 조건)
+- 없는 제품 상세(`/products/abc`)를 로컬에서 확인: HTTP 200, "제품을 찾을 수 없어요" 화면, `noindex` 메타(사이트 전체 `noindex, nofollow`와 별개로 Next가 넣음). Googlebot User-Agent도 200. 상세는 params를 `<Suspense>` 안에서 읽어(cacheComponents) 스트리밍이 먼저 시작되고, 그 뒤 `notFound()`는 상태를 못 바꾼다. Next 16 문서(`not-found.md`, `loading.md` "Status codes")대로 이때 noindex를 넣어 검색 결과에서 빠진다(soft 404).
+- 404 상태로 바꾸지 않는다: Proxy에서 id 형식만 보면 "숫자인데 없는 제품"은 못 거르고, 존재를 확인하려면 요청마다 API를 한 번 더 부른다(문서도 Proxy에서 데이터를 부르지 말라고 함). 조회를 Suspense 밖으로 빼려면 cacheComponents 구조를 바꿔야 한다. 색인을 막는다는 목적은 이미 이뤄져 품이 맞지 않는다. 숫자인데 없는 id는 로컬 백엔드 없이 확인하지 못했지만 같은 `notFound()` 경로다.
+- 검색 엔진 여는 조건을 로그인 뒤에서 부하 테스트(수집기 시나리오) 뒤로 바꿨다(사용자). 위 "검색 엔진 공개".
 
 ### 2026-11-30 (건강고민으로 찾기)
 - 설계·계획: `docs/superpowers/specs/2026-11-30-health-concern-design.md`, `docs/superpowers/plans/2026-11-30-health-concern.md`. 메인 아이콘 격자 시안 3개(A 24개·B 12개+더보기·C 검색창 아래 칩)는 사용자가 "별로"라 해서, 단계별 찾기(고민 → 원료 → 형태 → 결과)로 정했다.

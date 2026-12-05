@@ -66,6 +66,22 @@ export async function getStatsOrNull() {
   return getStats();
 }
 
+// sitemap.xml에 넣을 제품 id(판매 추정 제품, 1만여 개). 새벽 수집·배치 때만 바뀌어 시간 단위로 캐시한다.
+// 던지면 캐시에 남지 않는다(sitemap은 가끔 불려 다시 불러도 부담이 없다)
+async function getSitemapIds() {
+  "use cache";
+  cacheLife("hours");
+  const res = await api<number[]>("/api/products/sitemap");
+  if ("error" in res) throw new Error(`sitemap 제품 목록을 불러오지 못했습니다: ${res.error.code}`);
+  return res.data;
+}
+
+export async function getSitemapProductIds() {
+  // 요청 때 부른다(getStatsOrNull과 같은 이유)
+  await connection();
+  return getSitemapIds();
+}
+
 // 소식 목록(메인 4건·/news). 새벽 수집 때만 바뀌어 몇 분 캐시한다(메인 요청마다 백엔드를 부르지 않게).
 // 범위 밖 page는 빈 목록(200)으로 온다. 4xx는 파라미터 검증 실패(page>500 등)라 화면이 문구를 보여준다. 5xx·타임아웃은 던져서 캐시에 남지 않는다
 export async function getNews(page: number, size: number) {
