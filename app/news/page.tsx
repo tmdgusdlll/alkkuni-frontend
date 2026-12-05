@@ -9,6 +9,8 @@ import type { NewsItem } from "@/types/api";
 export const metadata: Metadata = {
   title: "영양제 소식",
   description: "식약처가 알린 건강기능식품 회수 소식을 최신순으로 모아 보여드려요",
+  // ?page=N이 같은 제목으로 따로 색인되지 않게 첫 쪽으로 묶는다
+  alternates: { canonical: "/news" },
 };
 
 const PAGE_SIZE = 20;
