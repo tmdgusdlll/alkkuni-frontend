@@ -41,13 +41,15 @@ export async function getExplore(query: string) {
   return api<ProductExploreResponse>(`/api/products/explore?${query}`);
 }
 
-// 제품 검색(/search 결과, /explore 표 위 검색). 같은 검색어·정렬·페이지는 몇 분간 서버 캐시를 써 백엔드 검색 쿼리를 다시 돌리지 않는다
-// (데이터는 하루 한 번 바뀜). 부하 테스트에서 페이지 요청의 40%가 검색인데 매번 DB까지 갔다(백엔드 PROGRESS 2026-12-05).
+// 제품 검색(/search 결과, /explore 표 위 검색). 같은 검색어·정렬·페이지는 1시간 서버 캐시를 써 백엔드 검색 쿼리를 다시 돌리지 않는다.
+// 부하 테스트에서 페이지 요청의 40%가 검색인데 매번 DB까지 갔다(백엔드 PROGRESS 2026-12-05).
+// "minutes"는 60초라(운영의 기본 캐시는 revalidate가 지나면 없는 것으로 본다) 방문이 적을 땐 거의 걸리지 않아 "hours"로 둔다.
+// 대신 새벽 수집·구매 링크 수정이 캐시에 있던 검색에는 최대 1시간 늦게 보인다(상세 화면은 캐시가 없어 바로 보인다).
 // 검색어는 사용자가 넣는 값이라 키가 계속 늘지만 기본 캐시가 크기 상한(cacheMaxMemorySize 50MB)을 넘으면 오래 안 쓴 것부터 버린다.
 // 4xx 응답도 캐시되지만 같은 입력이면 같은 답이다. 5xx·타임아웃은 던져서 캐시에 남지 않는다
 export async function getSearch(query: string) {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("hours");
   return api<ProductSearchResponse>(`/api/products?${query}`);
 }
 
