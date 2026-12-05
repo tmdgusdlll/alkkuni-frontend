@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { api } from "@/lib/api";
-import type { BrandItem, CategoryItem, IngredientItem, NewsResponse, ProductExploreResponse, StatsResponse } from "@/types/api";
+import type { BrandItem, CategoryItem, IngredientItem, NewsResponse, ProductExploreResponse, ProductSearchResponse, StatsResponse } from "@/types/api";
 
 // 성분 사전(215개)은 Flyway로만 바뀌어 서버 메모리에 캐시한다. 조건이 바뀔 때마다 앞에 왕복이 붙지 않게
 export async function getIngredients() {
@@ -39,6 +39,16 @@ export async function getExplore(query: string) {
   "use cache";
   cacheLife("minutes");
   return api<ProductExploreResponse>(`/api/products/explore?${query}`);
+}
+
+// 제품 검색(/search 결과, /explore 표 위 검색). 같은 검색어·정렬·페이지는 몇 분간 서버 캐시를 써 백엔드 검색 쿼리를 다시 돌리지 않는다
+// (데이터는 하루 한 번 바뀜). 부하 테스트에서 페이지 요청의 40%가 검색인데 매번 DB까지 갔다(백엔드 PROGRESS 2026-12-05).
+// 검색어는 사용자가 넣는 값이라 키가 계속 늘지만 기본 캐시가 크기 상한(cacheMaxMemorySize 50MB)을 넘으면 오래 안 쓴 것부터 버린다.
+// 4xx 응답도 캐시되지만 같은 입력이면 같은 답이다. 5xx·타임아웃은 던져서 캐시에 남지 않는다
+export async function getSearch(query: string) {
+  "use cache";
+  cacheLife("minutes");
+  return api<ProductSearchResponse>(`/api/products?${query}`);
 }
 
 // 메인 "공식 데이터"·푸터 기준일. 하루 한 번(새벽 수집) 바뀐다. api의 Cache-Control은 서버 호출에 효과가 없어,

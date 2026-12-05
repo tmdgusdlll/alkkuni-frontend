@@ -65,7 +65,7 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
     - [x] `app/sitemap.ts`: 메인·`/explore`·`/concern`·`/brands`·`/news`와 제품 상세 중 판매 중으로 보는 제품(판매 추정이거나 상세 구매 링크 있음. 1차, 로컬 12,071개). id는 백엔드 `GET /api/products/sitemap`(백엔드 PR #77)에서 받는다. **백엔드 PR을 먼저 머지·배포한다**(없으면 `/sitemap.xml`이 500)
     - [ ] 2차: 1주 동안 CloudFront 사용량·WAF·Search Console·web 메모리를 본 뒤 상세 전체(46,735개)로 넓힌다(백엔드 API 조건만 바꾸면 된다)
     - [x] 없는 제품 상세의 색인: 고치지 않는다(2026-12-02 확인). 상태는 200이지만 Next가 `<meta name="robots" content="noindex"/>`를 넣어 색인되지 않는다(작업 로그 2026-12-02)
-    - [ ] Search Console·서치어드바이저에 sitemap 제출
+    - [x] Search Console·서치어드바이저에 sitemap 제출 (2026-12-05 사용자)
   - 확인: `curl -s https://<도메인>/ | grep noindex`가 비고 `curl -I`에 `X-Robots-Tag`가 없음, Search Console URL 검사가 "색인 생성 가능"
 
 ## 다음 할 일
@@ -106,6 +106,15 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 - 2026-11-09 레포 기본 설정 (PR #1)
 
 ## 작업 로그
+
+### 2026-12-05 (검색 페이지 캐시, `feat/search-page-cache`)
+- `/search` 결과의 백엔드 호출을 `getSearch`(`lib/queries.ts`, `"use cache"` + `cacheLife("minutes")`)로 감쌌다. 백엔드 부하 테스트의 페이지 시나리오(검색 40%)가 15 RPS 통과·20 RPS 실패였고, 검색은 web 캐시가 없어 요청마다 백엔드 검색 쿼리가 돌았다(백엔드 PROGRESS 2026-12-05 "부하 테스트 뒤 개선 후보"). 검색 엔진 공개로 방문이 늘기 전에 먼저 한다(사용자).
+- 캐시 시간은 `/explore`와 같은 몇 분이다. 데이터가 하루 한 번(새벽 수집) 바뀐다.
+- `/explore` 표 위 검색에 따로 있던 캐시 함수(`searchProducts`)도 `getSearch`를 부르게 합쳤다. 동작은 그대로다.
+- 검색어는 사용자가 넣는 값이라 캐시 키가 계속 는다. 기본 캐시는 크기 상한(`cacheMaxMemorySize` 기본 50MB)을 넘으면 오래 안 쓴 것부터 버려(Next 문서 `use cache` "Runtime caching considerations") web 한도 256MiB 안에 든다고 보고 설정은 건드리지 않았다. 부하 테스트에서 web 메모리로 확인한다.
+- 캐시하는 것은 백엔드 응답이고 화면 렌더링은 요청마다 그대로 돈다. 20 RPS 실패의 유력한 원인이 web CPU라 효과는 재 봐야 안다. 전후 측정은 백엔드 `loadtest/`로 하고 결과는 백엔드 PROGRESS에 적는다.
+- `/search?`는 robots.txt로 막혀 있어 검색 엔진 수집기에는 효과가 없고 실제 방문자 요청에만 효과가 있다.
+- 로컬 확인(빌드한 standalone + 로컬 백엔드, 사이에 요청을 세는 프록시): 같은 검색 3회에 백엔드 호출 1회(424ms → 19ms → 11ms), 정렬·페이지가 다르면 따로 1회씩, 4xx(홍삼 함량순)도 1회, `/explore` 표 위 검색 2회에 1회. 백엔드 없이 `npm run build`, `npm run lint`(오류 0) 통과.
 
 ### 2026-12-05 (검색 엔진 공개, `feat/search-engine-open`, PR #30)
 - 여는 조건이던 백엔드 부하 테스트가 끝났다(수집기 줄인 버전 5·10 RPS 각 10분: p95 40·29ms, 실패 0, web 메모리 67→104MiB. 백엔드 PROGRESS 2026-12-05).

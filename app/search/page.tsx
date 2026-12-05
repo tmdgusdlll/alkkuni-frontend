@@ -6,8 +6,8 @@ import { FormIcon } from "@/components/FormIcon";
 import { Pagination } from "@/components/Pagination";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { SearchBar } from "@/components/SearchBar";
-import { api } from "@/lib/api";
 import { displayAmount, productMeta, splitBrandName } from "@/lib/format";
+import { getSearch } from "@/lib/queries";
 import type { MatchedIngredient, ProductSearchItem, ProductSearchResponse, ProductSearchSort } from "@/types/api";
 
 // 검색어를 제목에 넣으려면 generateMetadata가 searchParams를 기다려 페이지 틀까지 요청 때 만들어진다. 고정 제목으로 둔다
@@ -66,7 +66,7 @@ async function SearchContent({ searchParams }: { searchParams: PageProps<"/searc
 }
 
 async function SearchResults({ params, query }: { params: Params; query: URLSearchParams }) {
-  const res = await api<ProductSearchResponse>(`/api/products?${query}`);
+  const res = await getSearch(String(query));
   if (!("error" in res)) return <Results params={params} data={res.data} />;
 
   const detail = res.error.details?.[0];
