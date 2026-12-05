@@ -6,8 +6,8 @@ import { FormIcon } from "@/components/FormIcon";
 import { Pagination } from "@/components/Pagination";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { SearchBar } from "@/components/SearchBar";
-import { api } from "@/lib/api";
 import { displayAmount, productMeta, splitBrandName } from "@/lib/format";
+import { getSearch } from "@/lib/queries";
 import type { MatchedIngredient, ProductSearchItem, ProductSearchResponse, ProductSearchSort } from "@/types/api";
 
 // 검색어를 제목에 넣으려면 generateMetadata가 searchParams를 기다려 페이지 틀까지 요청 때 만들어진다. 고정 제목으로 둔다
@@ -66,7 +66,7 @@ async function SearchContent({ searchParams }: { searchParams: PageProps<"/searc
 }
 
 async function SearchResults({ params, query }: { params: Params; query: URLSearchParams }) {
-  const res = await api<ProductSearchResponse>(`/api/products?${query}`);
+  const res = await getSearch(String(query));
   if (!("error" in res)) return <Results params={params} data={res.data} />;
 
   const detail = res.error.details?.[0];
@@ -229,7 +229,8 @@ function parseParams(sp: Record<string, string | string[] | undefined>): Params 
   const sort = one(sp.sort);
   const page = Number.parseInt(one(sp.page), 10);
   return {
-    q: one(sp.q).trim(),
+    // 백엔드 상한(100자)에서 자른다(/explore와 같음). 안 자르면 항상 400인 긴 검색어가 키째로 캐시에 쌓인다
+    q: one(sp.q).trim().slice(0, 100),
     // 모르는 값은 기본값으로. 함량순 가능 여부는 백엔드가 판단해 에러 문구를 준다
     sort: SORTS.some((s) => s.value === sort) ? (sort as ProductSearchSort) : "relevance",
     page: Number.isInteger(page) && page >= 0 ? Math.min(page, MAX_PAGE) : 0,

@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { AmountCell, barMaxOf } from "@/components/AmountCell";
 import { BasisBadge, BrandLabel, ExportBadge, OtherUnitBadge, ReviewBadge } from "@/components/badges";
 import { FormIcon } from "@/components/FormIcon";
 import { Pagination } from "@/components/Pagination";
 import { ComparePanel } from "./ComparePanel";
-import { api } from "@/lib/api";
-import { getBrands, getCategories, getExplore, getIngredients } from "@/lib/queries";
+import { getBrands, getCategories, getExplore, getIngredients, getSearch } from "@/lib/queries";
 import { materialsOf } from "@/lib/concerns";
 import { displayUnitOf, isMicro, microToMg, productMeta } from "@/lib/format";
-import type { BrandItem, CategoryItem, ErrorBody, IngredientItem, ProductExploreResponse, ProductSearchResponse } from "@/types/api";
+import type { BrandItem, CategoryItem, ErrorBody, IngredientItem, ProductExploreResponse } from "@/types/api";
 
 export const metadata: Metadata = {
   title: "성분별 제품 목록",
@@ -87,11 +85,9 @@ export default function ExplorePage(props: PageProps<"/explore">) {
   );
 }
 
-// 표 위 제품 검색. 담기·빼기 때 다시 부르지 않게 위와 같이 캐시한다
-async function searchProducts(q: string) {
-  "use cache";
-  cacheLife("minutes");
-  return api<ProductSearchResponse>(`/api/products?${new URLSearchParams({ q, size: String(SEARCH_SIZE) })}`);
+// 표 위 제품 검색. 담기·빼기 때 다시 부르지 않게 캐시된 검색을 쓴다
+function searchProducts(q: string) {
+  return getSearch(String(new URLSearchParams({ q, size: String(SEARCH_SIZE) })));
 }
 
 function exploreQuery(p: Params, byId: Map<number, IngredientItem>) {
