@@ -18,20 +18,26 @@ export function AccountMenu() {
   useEffect(() => {
     // 5xx·시간 초과는 비로그인처럼 보여준다. 헤더 때문에 화면 전체를 오류로 만들지 않는다
     api<Me>("/api/me")
+      .catch(() => null)
       .then((res) => {
-        const user = "data" in res ? res.data : null;
+        const user = res && "data" in res ? res.data : null;
         setMe(user);
-        // 백엔드는 로그인 성공 뒤 표시 없이 메인으로 보낸다. 로그인 버튼을 누를 때 남긴 표시로 "방금 로그인함"을 안다(LoginCard)
-        if (user && sessionStorage.getItem(LOGIN_STARTED)) setToast(`${user.nickname ?? "회원"}님, 반가워요!`);
-        sessionStorage.removeItem(LOGIN_STARTED);
-      })
-      .catch(() => setMe(null));
+        // 백엔드는 로그인 성공 뒤 표시 없이 메인으로 보낸다. 로그인 버튼을 누를 때 남긴 표시로 "방금 로그인함"을 안다(LoginCard).
+        // 비로그인일 때는 지우지 않는다. /login에서 버튼을 누른 뒤 이 401이 늦게 오면 방금 남긴 표시를 지우게 된다(실패 정리는 LoginCard가 함)
+        // 표시는 여기서 지우지 않는다(아래 안내 타이머가 지움)
+        if (user && loginStarted("peek")) setToast(`${user.nickname ?? "회원"}님, 반가워요!`);
+      });
   }, []);
 
   // 안내는 잠깐 보였다가 사라진다
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2500);
+    // 로그인 표시는 안내가 끝까지 보인 뒤 지운다. 헤더가 한 번 버려지고 다시 그려지는 화면(/brands 등)에서
+    // 버려진 쪽이 지우면 새로 그려진 헤더가 안내를 못 띄웠다(버려지면 이 타이머도 취소된다)
+    const t = setTimeout(() => {
+      setToast(null);
+      loginStarted("clear");
+    }, 2500);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -48,15 +54,16 @@ export function AccountMenu() {
   return (
     <>
       <Account me={me} onLogout={(msg) => afterLogout(msg)} />
-      {/* 화면 아래 가운데 알약. 나타날 때만 살짝 떠오른다(@starting-style) */}
-      {toast && (
-        <p
-          role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 text-sm font-bold whitespace-nowrap text-white shadow-lg transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
-        >
-          {toast}
-        </p>
-      )}
+      {/* 화면 아래 가운데 알약. 나타날 때만 살짝 떠오른다(@starting-style).
+          스크린 리더는 이미 있던 라이브 영역의 내용이 바뀔 때만 확실히 읽어, role="status" 상자는 늘 두고 안쪽만 바꾼다.
+          긴 닉네임은 폰 폭을 넘지 않게 말줄임 */}
+      <div role="status">
+        {toast && (
+          <p className="fixed bottom-6 left-1/2 z-50 max-w-[calc(100%-3rem)] -translate-x-1/2 truncate rounded-full bg-ink px-5 py-3 text-sm font-bold text-white shadow-lg transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none">
+            {toast}
+          </p>
+        )}
+      </div>
     </>
   );
 }
@@ -159,5 +166,17 @@ function Account({ me, onLogout }: { me: Me | null | undefined; onLogout: (messa
 
 const LOGIN_BUTTON = "shrink-0 rounded-full bg-brand-700 px-3.5 py-2 text-sm font-bold whitespace-nowrap text-white";
 
-// 로그인 버튼을 누를 때 남기는 표시(sessionStorage, 같은 탭에서만). LoginCard와 같이 쓴다
-export const LOGIN_STARTED = "alkkuni:login-started";
+// 로그인 버튼을 누를 때 남기는 표시(sessionStorage, 같은 탭에서만). LoginCard와 같이 쓴다.
+// set: 남김, clear: 지움, peek: 있는지만 봄.
+// 저장소를 막은 브라우저에서는 sessionStorage가 던지거나 null이다. 그때는 안내만 빠지고 로그인·헤더는 그대로 돌게 삼킨다
+export function loginStarted(action: "set" | "clear" | "peek"): boolean {
+  const key = "alkkuni:login-started";
+  try {
+    if (action === "set") sessionStorage.setItem(key, "1");
+    const had = sessionStorage.getItem(key) !== null;
+    if (action === "clear") sessionStorage.removeItem(key);
+    return had;
+  } catch {
+    return false;
+  }
+}

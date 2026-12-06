@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LOGIN_STARTED } from "@/components/AccountMenu";
+import { loginStarted } from "@/components/AccountMenu";
 import { api } from "@/lib/api";
 import type { Me } from "@/types/api";
 
@@ -23,7 +23,7 @@ function loginHref(provider: "kakao" | "naver" | "google", remember: boolean) {
 
 // 돌아왔을 때 헤더가 "방금 로그인함" 안내를 띄우도록 표시를 남긴다(AccountMenu)
 function markLoginStarted() {
-  sessionStorage.setItem(LOGIN_STARTED, "1");
+  loginStarted("set");
 }
 
 export function LoginCard() {
@@ -42,7 +42,7 @@ export function LoginCard() {
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다 */
     setFailed(new URLSearchParams(location.search).has("loginError"));
     // 실패해 돌아왔거나 그냥 다시 온 경우 지난 표시를 지운다(다음 화면에서 환영 안내가 잘못 뜨지 않게)
-    sessionStorage.removeItem(LOGIN_STARTED);
+    loginStarted("clear");
     const kind = detectInApp(navigator.userAgent);
     setInApp(kind);
     if (kind === "kakao") {
