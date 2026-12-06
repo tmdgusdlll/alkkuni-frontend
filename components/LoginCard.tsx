@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { LOGIN_STARTED } from "@/components/AccountMenu";
 import { api } from "@/lib/api";
 import type { Me } from "@/types/api";
 
@@ -20,6 +21,11 @@ function loginHref(provider: "kakao" | "naver" | "google", remember: boolean) {
   return `/oauth2/authorization/${provider}${remember ? "?remember=true" : ""}`;
 }
 
+// 돌아왔을 때 헤더가 "방금 로그인함" 안내를 띄우도록 표시를 남긴다(AccountMenu)
+function markLoginStarted() {
+  sessionStorage.setItem(LOGIN_STARTED, "1");
+}
+
 export function LoginCard() {
   const [remember, setRemember] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -35,6 +41,8 @@ export function LoginCard() {
       .catch(() => {});
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다 */
     setFailed(new URLSearchParams(location.search).has("loginError"));
+    // 실패해 돌아왔거나 그냥 다시 온 경우 지난 표시를 지운다(다음 화면에서 환영 안내가 잘못 뜨지 않게)
+    sessionStorage.removeItem(LOGIN_STARTED);
     const kind = detectInApp(navigator.userAgent);
     setInApp(kind);
     if (kind === "kakao") {
@@ -81,6 +89,7 @@ export function LoginCard() {
       <div className="mt-6 flex flex-col gap-3">
         <a
           href={loginHref("kakao", remember)}
+          onClick={markLoginStarted}
           className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FEE500] font-bold text-black/85 hover:bg-[#F5DC00] hover:text-black/85"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="currentColor">
@@ -90,6 +99,7 @@ export function LoginCard() {
         </a>
         <a
           href={loginHref("naver", remember)}
+          onClick={markLoginStarted}
           className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#03C75A] font-bold text-white hover:bg-[#02B350] hover:text-white"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="currentColor">
@@ -103,7 +113,7 @@ export function LoginCard() {
             Google 계정으로 로그인
           </span>
         ) : (
-          <a href={loginHref("google", remember)} className={`${GOOGLE} hover:bg-[#F8F9FA] hover:text-[#1F1F1F]`}>
+          <a href={loginHref("google", remember)} onClick={markLoginStarted} className={`${GOOGLE} hover:bg-[#F8F9FA] hover:text-[#1F1F1F]`}>
             <GoogleLogo />
             Google 계정으로 로그인
           </a>
