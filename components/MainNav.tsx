@@ -20,7 +20,7 @@ export function MainNav() {
 export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
     <>
-      <nav aria-label="주 메뉴" className="flex items-center gap-1">
+      <nav aria-label="주 메뉴" className="order-last -ml-2.5 flex w-full items-center gap-1 sm:order-none sm:ml-0 sm:w-auto">
         {MENUS.map((m) => {
           const active = m.href === "/" ? pathname === "/" : !!pathname?.startsWith(m.href);
           return (

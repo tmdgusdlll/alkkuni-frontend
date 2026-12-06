@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type InApp = "kakao" | "android" | "other" | null;
+
+// 앱 안 브라우저 판별. 구글은 이런 웹뷰의 로그인을 403 disallowed_useragent로 막는다.
+// ponytail: 알려진 앱만 본다. 못 잡은 앱에서는 구글 화면의 오류를 보게 되고, 그런 앱이 나오면 여기에 더한다
+function detectInApp(ua: string): InApp {
+  if (/KAKAOTALK/i.test(ua)) return "kakao";
+  if (!/Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps|everytimeApp|; wv\)/i.test(ua)) return null;
+  return /Android/i.test(ua) ? "android" : "other";
+}
+
+// 백엔드 로그인 시작 주소. 페이지 이동이라 Link가 아닌 a로 둔다(Nginx·로컬 rewrites가 api로 보냄)
+function loginHref(provider: "kakao" | "naver" | "google", remember: boolean) {
+  return `/oauth2/authorization/${provider}${remember ? "?remember=true" : ""}`;
+}
+
+export function LoginCard() {
+  const [remember, setRemember] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [inApp, setInApp] = useState<InApp>(null);
+  // 외부 브라우저로 여는 주소. 지금 주소를 그대로 넘긴다
+  const [externalHref, setExternalHref] = useState<string | null>(null);
+
+  // 주소·UA는 브라우저에서만 안다. 서버에서 읽으면 이 화면이 요청마다 그려져야 한다
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다 */
+    setFailed(new URLSearchParams(location.search).has("loginError"));
+    const kind = detectInApp(navigator.userAgent);
+    setInApp(kind);
+    if (kind === "kakao") {
+      const href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`;
+      setExternalHref(href);
+      // 카카오톡은 바로 기본 브라우저로 넘긴다. 실패해도 이 화면은 남아 아래 버튼으로 다시 누를 수 있다
+      location.href = href;
+    } else if (kind === "android") {
+      setExternalHref(`intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`);
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  return (
+    <section aria-labelledby="login-title" className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
+      <h2 id="login-title" className="text-xl font-extrabold text-ink">
+        간편 로그인
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">따로 가입하지 않아도 쓰던 계정으로 바로 시작해요.</p>
+
+      {failed && (
+        <p role="alert" className="mt-5 rounded-xl border border-recall-border bg-recall-bg px-4 py-3 text-sm font-bold text-recall-fg">
+          로그인하지 못했어요. 다시 시도해 주세요.
+        </p>
+      )}
+
+      {inApp && (
+        <div className="mt-5 rounded-xl bg-warn-bg px-4 py-3 text-sm text-warn-fg">
+          <p className="font-bold">앱 안의 브라우저에서는 Google 로그인이 막혀요.</p>
+          <p className="mt-1">
+            {externalHref
+              ? "아래 버튼으로 외부 브라우저에서 열거나, 카카오·네이버로 로그인해 주세요."
+              : "메뉴(⋯)에서 ‘다른 브라우저로 열기’를 누르거나, 카카오·네이버로 로그인해 주세요."}
+          </p>
+          {externalHref && (
+            <a href={externalHref} className="mt-2 inline-block font-bold text-warn-fg underline hover:text-warn-fg">
+              외부 브라우저로 열기
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* 버튼 색·로고·문구는 각 제공자 가이드를 따른다(DESIGN.md 8 "로그인") */}
+      <div className="mt-6 flex flex-col gap-3">
+        <a
+          href={loginHref("kakao", remember)}
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FEE500] font-bold text-black/85 hover:bg-[#F5DC00] hover:text-black/85"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="currentColor">
+            <path d="M12 3C6.48 3 2 6.48 2 10.8c0 2.78 1.86 5.22 4.66 6.6l-.95 3.48c-.08.3.26.54.52.37l4.15-2.74c.53.06 1.07.09 1.62.09 5.52 0 10-3.48 10-7.8S17.52 3 12 3z" />
+          </svg>
+          카카오 로그인
+        </a>
+        <a
+          href={loginHref("naver", remember)}
+          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#03C75A] font-bold text-white hover:bg-[#02B350] hover:text-white"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="currentColor">
+            <path d="M16.27 12.84 7.46 0H0v24h7.73V11.16L16.54 24H24V0h-7.73z" />
+          </svg>
+          네이버 로그인
+        </a>
+        {inApp ? (
+          <span aria-disabled="true" className={`${GOOGLE} cursor-not-allowed opacity-50`}>
+            <GoogleLogo />
+            Google 계정으로 로그인
+          </span>
+        ) : (
+          <a href={loginHref("google", remember)} className={`${GOOGLE} hover:bg-[#F8F9FA] hover:text-[#1F1F1F]`}>
+            <GoogleLogo />
+            Google 계정으로 로그인
+          </a>
+        )}
+      </div>
+
+      <label className="mt-5 flex items-center gap-2 text-[15px] text-ink-soft">
+        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-brand-700" />
+        로그인 유지 <span className="text-ink-muted">(7일)</span>
+      </label>
+      <p className="mt-1 pl-6 text-xs text-ink-muted">여럿이 쓰는 컴퓨터에서는 체크하지 마세요. 체크하지 않으면 브라우저를 닫을 때 로그아웃돼요.</p>
+
+      <p className="mt-6 border-t border-line-soft pt-4 text-xs leading-relaxed text-ink-muted">
+        로그인하면 <Link href="/terms">이용약관</Link>에 동의하고 <Link href="/privacy">개인정보처리방침</Link>을 확인한 것으로 봐요. 만 14세 미만은
+        가입할 수 없어요.
+      </p>
+    </section>
+  );
+}
+
+const GOOGLE = "flex h-12 items-center justify-center gap-2 rounded-xl border border-[#747775] bg-white font-bold text-[#1F1F1F]";
+
+function GoogleLogo() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="size-[18px]">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}

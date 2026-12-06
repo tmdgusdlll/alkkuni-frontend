@@ -6,6 +6,16 @@ export type ErrorDetail = { field: string; reason: string };
 export type ErrorBody = { code: string; message: string; details?: ErrorDetail[] };
 export type ApiResponse<T> = { data: T } | { error: ErrorBody };
 
+// GET /api/me (auth/MeController.kt). 비로그인이면 401 UNAUTHORIZED. 이메일·닉네임은 제공자가 안 줬으면 null
+export type Me = {
+  id: number;
+  nickname: string | null;
+  email: string | null;
+  // false면 회수 알림을 받을 확인된 주소가 아직 없다(직접 입력·확인은 백엔드 4단계)
+  emailVerified: boolean;
+  role: "USER" | "ADMIN";
+};
+
 // core: BasisCheck, ParseStatus
 export type BasisCheck = "DAILY" | "PER_SERVING" | "MISMATCH" | "UNVERIFIED" | "UNREADABLE";
 export type ParseStatus = "PARSED" | "NO_AMOUNT" | "NEEDS_REVIEW" | "REVIEWED";

@@ -9,7 +9,16 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // 브라우저는 같은 출처(/api)로만 부르고 Next가 백엔드로 넘긴다. 운영은 Nginx가 /api를 먼저 가져가므로 이 설정을 거치지 않는다
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
+    // 소셜 로그인 시작(/oauth2/authorization/*)도 api로. 콜백(/login/oauth2/code/*)은 백엔드가 제공자에 등록한 주소(로컬 localhost:8080)로 바로 온다
+    return [
+      { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
+      { source: "/oauth2/authorization/:path*", destination: `${apiUrl}/oauth2/authorization/:path*` },
+    ];
+  },
+  // 로그인 실패는 백엔드가 메인(/?loginError=1)으로 보낸다. 안내는 로그인 화면이 하므로 서버에서 넘긴다
+  // (클라이언트에서 넘기면 메인이 다 그려지기 전에 주소가 바뀌어 메뉴 활성 표시가 어긋났다)
+  async redirects() {
+    return [{ source: "/", has: [{ type: "query", key: "loginError" }], destination: "/login?loginError=1", permanent: false }];
   },
   cacheComponents: true,
   partialPrefetching: true,
