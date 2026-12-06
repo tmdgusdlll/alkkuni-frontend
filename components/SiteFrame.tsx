@@ -3,14 +3,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { formatDate } from "@/lib/format";
 import { getStatsOrNull } from "@/lib/queries";
+import { AccountMenu } from "./AccountMenu";
 import { MainNav, NavLinks } from "./MainNav";
 
-// 초안 1번 헤더: 로고 · 메뉴 │ 검색(MainNav가 함께 그림). 로그인 버튼은 로그인(백엔드 3단계) 뒤에 오른쪽 검색 옆에 붙인다
+// 초안 1번 헤더: 로고 · 메뉴 │ 검색(MainNav가 함께 그림) · 로그인/아바타
 export function SiteHeader() {
   return (
     <header className="border-b border-line bg-white">
-      {/* 메뉴 3개(브랜드 추가)부터 360px 폰에서 18px 넘쳐, 폰에서만 간격을 줄인다 */}
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-6 sm:gap-6">
+      {/* 폰(640px 미만)에서는 로그인 버튼까지 한 줄에 들어가지 않아(360px에서 70px 넘침) 메뉴를 둘째 줄로 내린다(DESIGN.md 6.2 줄바꿈). MainNav의 nav가 order-last */}
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-3 gap-y-1 px-6 pt-3 pb-1 sm:h-16 sm:flex-nowrap sm:gap-x-6 sm:py-0">
         <Link href="/" className="flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight text-ink hover:text-ink">
           <span aria-hidden="true" className="grid size-8 place-items-center rounded-[10px] bg-brand-100 text-brand-700">
             {/* 알약 아이콘 */}
@@ -24,6 +25,7 @@ export function SiteHeader() {
         <Suspense fallback={<NavLinks pathname={null} />}>
           <MainNav />
         </Suspense>
+        <AccountMenu />
       </div>
     </header>
   );
