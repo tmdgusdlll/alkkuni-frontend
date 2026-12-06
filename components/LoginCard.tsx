@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import type { Me } from "@/types/api";
 
 type InApp = "kakao" | "android" | "other" | null;
 
@@ -27,6 +29,10 @@ export function LoginCard() {
 
   // 주소·UA는 브라우저에서만 안다. 서버에서 읽으면 이 화면이 요청마다 그려져야 한다
   useEffect(() => {
+    // 이미 로그인했으면(북마크·뒤로 가기) 메인으로 보낸다. 비로그인이면 401이라 그대로 둔다
+    api<Me>("/api/me")
+      .then((res) => "data" in res && location.replace("/"))
+      .catch(() => {});
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다 */
     setFailed(new URLSearchParams(location.search).has("loginError"));
     const kind = detectInApp(navigator.userAgent);
