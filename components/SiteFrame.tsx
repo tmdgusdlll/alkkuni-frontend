@@ -40,6 +40,15 @@ export function SiteFooter() {
           <FooterDataDate />
         </Suspense>
         <p>알꾼이는 의학적 진단이나 처방을 대신하지 않아요.</p>
+        {/* 처리방침은 다른 링크보다 눈에 띄게 둔다(개인정보 처리방침 작성지침 권고) */}
+        <p className="mt-3 flex gap-4">
+          <Link href="/terms" className="text-ink-soft hover:text-ink">
+            이용약관
+          </Link>
+          <Link href="/privacy" className="font-bold text-ink hover:text-ink">
+            개인정보처리방침
+          </Link>
+        </p>
       </div>
     </footer>
   );
