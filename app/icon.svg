@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 헤더 로고(SiteFrame.tsx)와 같은 알약 아이콘. 색은 brand-100 배경, brand-700 선 -->
+  <rect width="32" height="32" rx="8" fill="#E1F1FB"/>
+  <g transform="translate(4 4)" fill="none" stroke="#0B6FA4" stroke-width="2.4" stroke-linecap="round">
+    <rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/>
+    <path d="m9.2 9.2 5.6 5.6"/>
+  </g>
+</svg>
