@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { Me } from "@/types/api";
@@ -14,7 +14,6 @@ export function AccountMenu() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [toast, setToast] = useState<string | null>(null);
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
     // 5xx·시간 초과는 비로그인처럼 보여준다. 헤더 때문에 화면 전체를 오류로 만들지 않는다
@@ -41,7 +40,8 @@ export function AccountMenu() {
   function afterLogout(message: string) {
     setMe(null);
     setToast(message);
-    if (pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
+    // 경로는 누를 때 읽는다. usePathname()은 동적 경로(상세)에서 Suspense 밖이면 빌드가 실패한다
+    if (location.pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
     else router.push("/");
   }
 
