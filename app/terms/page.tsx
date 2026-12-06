@@ -36,7 +36,7 @@ export default function TermsPage() {
       <section>
         <h2>4. 회원</h2>
         <ul>
-          <li>카카오·네이버·Google 계정으로 로그인하면 회원이 돼요.</li>
+          <li>카카오·네이버·Google 계정으로 로그인하면 회원이 돼요. 만 14세 미만은 가입할 수 없어요.</li>
           <li>회원은 언제든 탈퇴를 요청할 수 있어요. 처리 방법은 <Link className="text-brand-700 underline" href="/privacy">개인정보처리방침</Link>을 따라요.</li>
           <li>다른 사람의 계정을 쓰면 안 돼요.</li>
         </ul>

@@ -30,13 +30,13 @@ export default function PrivacyPage() {
           <tbody>
             <tr>
               <td>소셜 로그인(필수)</td>
-              <td>로그인한 서비스(카카오·네이버·Google)와 그 서비스의 회원 식별값</td>
-              <td>회원 식별, 로그인</td>
+              <td>로그인한 서비스(카카오·네이버·Google)와 그 서비스의 회원 식별값, 이메일 주소, 이메일 인증 여부</td>
+              <td>회원 식별, 로그인, 회수 알림 등 안내 발송(기능 제공 시)</td>
             </tr>
             <tr>
               <td>소셜 로그인(선택)</td>
-              <td>닉네임, 이메일 주소, 이메일 인증 여부</td>
-              <td>화면 표시, 회수 알림 등 안내 발송(기능 제공 시)</td>
+              <td>닉네임</td>
+              <td>화면 표시</td>
             </tr>
             <tr>
               <td>자동 수집</td>
@@ -46,8 +46,10 @@ export default function PrivacyPage() {
           </tbody>
         </table>
         <p className="mt-3">
-          선택 항목은 소셜 로그인 동의 화면에서 동의하지 않아도 가입과 이용에 지장이 없어요. 비밀번호는 받지 않아요.
+          닉네임은 카카오·네이버 동의 화면에서 동의하지 않아도 가입과 이용에 지장이 없어요. Google은 계정 이름을 이메일과 함께 제공해요.
+          비밀번호는 받지 않아요.
         </p>
+        <p className="mt-2">만 14세 미만은 가입할 수 없어요.</p>
       </section>
 
       <section>
@@ -56,7 +58,7 @@ export default function PrivacyPage() {
           <li>회원 정보: 탈퇴하거나 삭제를 요청할 때까지</li>
           <li>로그인 상태(세션): 기본은 3시간 동안 이용이 없거나 로그인 뒤 1일까지, &ldquo;로그인 유지&rdquo;를 고르면 로그인 뒤 7일까지</li>
           <li>접속 기록: 서버 로그에 정해진 용량만큼만 남기고 오래된 것부터 지워요.</li>
-          <li>백업: 장애 복구를 위해 데이터베이스를 매일 백업하고 30일 동안 보관해요. 그래서 삭제한 정보도 최대 30일 동안 백업에 남을 수 있어요.</li>
+          <li>백업: 장애 복구를 위해 데이터베이스를 매일 백업하고 30일 동안 보관한 뒤 지워요. 그래서 삭제한 정보도 약 30일 동안 백업에 남을 수 있어요(보관 기간이 지난 백업이 실제로 지워지기까지 며칠 더 걸릴 수 있어요).</li>
         </ul>
       </section>
 
@@ -91,6 +93,10 @@ export default function PrivacyPage() {
               <td>Amazon Web Services</td>
               <td>서버 운영과 데이터 보관(서울 리전)</td>
             </tr>
+            <tr>
+              <td>Amazon Web Services</td>
+              <td>콘텐츠 전송과 보안(CloudFront·WAF). 접속 IP와 요청 정보가 이용자와 가까운 AWS 중계 서버를 거치며, 이 서버가 해외에 있을 수 있어요</td>
+            </tr>
           </tbody>
         </table>
       </section>
@@ -114,7 +120,7 @@ export default function PrivacyPage() {
       <section>
         <h2>8. 안전성 확보 조치</h2>
         <ul>
-          <li>모든 통신은 HTTPS로 암호화해요.</li>
+          <li>이용자 브라우저와 서비스 사이의 통신은 HTTPS로 암호화해요.</li>
           <li>로그인 쿠키는 스크립트가 읽을 수 없게(HttpOnly) 하고 HTTPS에서만 보내요.</li>
           <li>데이터베이스는 외부에서 직접 접속할 수 없고, 서버 접근 권한을 최소로 둬요.</li>
         </ul>
