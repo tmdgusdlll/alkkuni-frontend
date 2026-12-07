@@ -7,7 +7,7 @@ import { BasisBadge, BrandLabel, ExportBadge, ReviewBadge } from "@/components/b
 import { Carousel } from "@/components/Carousel";
 import { FormIcon } from "@/components/FormIcon";
 import { NewsList } from "@/components/NewsList";
-import { SearchBar } from "@/components/SearchBar";
+import { SearchBar, SearchExamples } from "@/components/SearchBar";
 import { formatDate, productMeta } from "@/lib/format";
 import { getExplore, getIngredients, getNews, getStatsOrNull } from "@/lib/queries";
 import type { IngredientItem, ProductExploreItem } from "@/types/api";
@@ -22,9 +22,6 @@ const CARD_LABEL: Record<string, string> = { "EPA와 DHA의 합": "오메가3(EP
 const TOP = 3;
 // 메인 영양제 소식 줄 수(초안 1번)
 const NEWS_COUNT = 4;
-// 히어로 검색창 아래 검색 예시 칩(초안 1번 그대로). 아래 "인기 성분 비교"(POPULAR)와 다른 목록이라 '인기 성분'이라 부르지 않는다
-// ("추천"은 DESIGN.md 금지어). 검색어로 넘겨 성분명·제품명 어느 쪽이든 찾게 한다(오메가3·유산균은 사전 성분명이 아님)
-const HERO_CHIPS = ["비타민D", "마그네슘", "오메가3", "루테인", "유산균"];
 
 // 검색 엔진에 사이트 이름을 알려 준다. 도메인에 이름이 없어 "알꾼이"·"알꾼" 검색과 이어지게 한다(Google "사이트 이름")
 const WEBSITE_JSON_LD = {
@@ -50,18 +47,7 @@ export default function Home() {
           <div className="mt-8 w-full max-w-[660px]">
             <SearchBar size="hero" />
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-sm font-bold text-ink-soft">검색 예시</span>
-            {HERO_CHIPS.map((q) => (
-              <Link
-                key={q}
-                href={`/search?${new URLSearchParams({ q })}`}
-                className="inline-flex h-9 items-center rounded-full border border-brand-200 bg-white px-4 text-sm text-ink-soft hover:border-brand-500 hover:text-brand-700"
-              >
-                # {q}
-              </Link>
-            ))}
-          </div>
+          <SearchExamples className="mt-5 justify-center" />
         </div>
       </div>
 

@@ -49,6 +49,8 @@ function markLoginStarted() {
 export function LoginCard() {
   const [remember, setRemember] = useState(false);
   const [failed, setFailed] = useState(false);
+  // 로그인이 필요한 기능(서랍 등)에서 보내져 왔는지. 그런 화면만 돌아갈 경로(redirect)를 붙여 보낸다(lib/session goLogin)
+  const [required, setRequired] = useState(false);
   const [inApp, setInApp] = useState<InApp>(null);
   // 외부 브라우저로 여는 주소. 지금 주소를 그대로 넘긴다
   const [externalHref, setExternalHref] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export function LoginCard() {
       .catch(() => {});
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다 */
     setFailed(params.has("loginError"));
+    setRequired(back !== null);
     setRedirect(safeBack);
     // 실패해 돌아왔거나 그냥 다시 온 경우 지난 표시를 지운다(다음 화면에서 환영 안내가 잘못 뜨지 않게)
     loginStarted("clear");
@@ -92,6 +95,12 @@ export function LoginCard() {
       {failed && (
         <p role="alert" className="mt-5 rounded-xl border border-recall-border bg-recall-bg px-4 py-3 text-sm font-bold text-recall-fg">
           로그인하지 못했어요. 다시 시도해 주세요.
+        </p>
+      )}
+
+      {required && !failed && (
+        <p role="status" className="mt-5 rounded-xl bg-brand-50 px-4 py-3 text-sm font-bold text-brand-800">
+          로그인 후 사용할 수 있는 기능이에요. 로그인하면 보던 화면으로 돌아가요.
         </p>
       )}
 
