@@ -4,6 +4,29 @@ import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-b
 // 백엔드 주소. 로컬은 Spring Boot 기본 포트, 다른 곳을 볼 때만 API_URL로 바꾼다
 const apiUrl = process.env.API_URL ?? "http://localhost:8080";
 
+// 콘텐츠 보안 정책(2026-12-07 사용자 결정 A). nonce를 쓰면 모든 화면을 요청마다 새로 그려야 해 미리 만든 틀(PPR)과
+// 앞으로의 페이지 CDN 캐시를 잃는다. 그래서 인라인 스크립트는 허용하고(Next가 화면에 넣는 스크립트), 외부 스크립트·
+// 다른 사이트 안에 띄우기·<base> 바꿔치기·다른 사이트로 폼 보내기를 막는다. 화면에 스크립트를 직접 넣는 XSS는 React의
+// 자동 이스케이프가 막는다(dangerouslySetInnerHTML은 메인의 고정 JSON-LD뿐).
+// 사용자가 쓴 HTML을 그대로 보여주는 기능이 생기면 nonce를 다시 검토한다
+const isDev = process.env.NODE_ENV === "development";
+const csp = [
+  "default-src 'self'",
+  // 개발 서버의 React는 eval로 디버그 정보를 만든다
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // Tailwind 외에 style={{ width }}(함량 막대 등) 인라인 스타일을 쓴다
+  "style-src 'self' 'unsafe-inline'",
+  // 제품 사진은 여러 쇼핑몰 CDN에서 온다(ProductPhoto)
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  // CloudFront X-Frame-Options SAMEORIGIN과 같은 범위
+  "frame-ancestors 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   // 운영 이미지(Dockerfile)는 node_modules 없이 .next/standalone의 server.js만 띄운다
   output: "standalone",
@@ -19,6 +42,11 @@ const nextConfig: NextConfig = {
   // (클라이언트에서 넘기면 메인이 다 그려지기 전에 주소가 바뀌어 메뉴 활성 표시가 어긋났다)
   async redirects() {
     return [{ source: "/", has: [{ type: "query", key: "loginError" }], destination: "/login?loginError=1", permanent: false }];
+  },
+  // 처음에는 막지 않고 위반만 브라우저 콘솔에 남긴다(Report-Only). 운영에서 깨지는 곳이 없으면 Content-Security-Policy로 바꾼다.
+  // 운영의 /api는 Nginx가 먼저 가져가 이 헤더가 붙지 않는다(JSON 응답이라 필요 없음)
+  async headers() {
+    return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy-Report-Only", value: csp }] }];
   },
   cacheComponents: true,
   partialPrefetching: true,

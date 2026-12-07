@@ -115,6 +115,12 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 작업 로그
 
+### 2026-12-07 (CSP, `feat/csp`)
+- nonce 방식을 접고 nonce 없는 CSP로 정함(사용자 A). Next 16 문서: nonce는 모든 화면을 요청마다 새로 그려야 하고 PPR과 함께 못 쓴다. 지금 거의 모든 화면이 미리 만든 틀(◐)이고, 부하 테스트에서 페이지가 15~20 RPS 한계(web CPU 유력)라 요청마다 전부 그리면 더 낮아질 수 있고, 다음 개선 후보인 페이지 CloudFront 캐시도 못 한다(캐시된 HTML에 지난 nonce). SRI(실험)는 JS 파일만 지켜 Next 인라인 스크립트에는 못 쓴다
+- `next.config.ts` `headers()`: `script-src 'self' 'unsafe-inline'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`(CloudFront X-Frame-Options SAMEORIGIN과 같게), `connect-src`·`font-src 'self'`, `img-src`는 쇼핑몰 CDN 사진 때문에 `https:`. 화면에 스크립트를 직접 넣는 XSS는 React 자동 이스케이프가 막는다(`dangerouslySetInnerHTML`은 메인 고정 JSON-LD뿐). 사용자가 쓴 HTML을 그대로 보여주는 기능이 생기면 nonce를 다시 본다
+- 처음에는 `Content-Security-Policy-Report-Only`(막지 않고 콘솔에만 남김). 운영에서 화면·로그인·서랍 담기를 돌려 위반이 없으면 `Content-Security-Policy`로 바꾸는 PR을 따로 낸다
+- 확인(로컬 프로덕션 빌드, Playwright): 13개 화면(메인·검색·탐색·건강고민·브랜드·상세·로그인·서랍·소식·약관) + 클라이언트 이동에서 위반 0건. 일부러 외부 스크립트·`<object>`를 넣으면 위반이 찍혀 검출이 동작함을 봤다. 빌드 후 화면 종류(◐ 미리 만든 틀) 그대로. 로컬 검색 API가 500이라(오래된 로컬 프로세스, 부수 문제) 검색 결과 화면은 오류 화면으로만 봤다
+
 ### 2026-12-07 (로그인 필요 안내·빈 검색 화면, `feat/login-notice-search-empty`, PR #37)
 - 배포 뒤 사용자: 비로그인으로 내 서랍을 누르면 말없이 로그인 화면으로 넘어가 어색하다. 서랍 열기·담기에서 넘어오면(주소에 `redirect`가 있을 때만) 로그인 카드 위에 "로그인 후 사용할 수 있는 기능이에요. 로그인하면 보던 화면으로 돌아가요."를 띄운다. 헤더 "로그인"으로 온 경우엔 없고, 로그인 실패 문구가 있으면 숨긴다. 넘어가기 전 `alert()`는 클릭이 한 번 더 들고 폰에서 거슬려 쓰지 않았다
 - 배포 뒤 사용자: 서랍 "+ 영양제 추가"로 간 `/search`(검색어 없음)가 검색창뿐이라 휑하다. 검색 예시 칩(메인과 같은 `SearchExamples`로 묶음)·성분 비교·건강고민 카드·"서랍에 담으려면 상세에서 '서랍에 담기'" 안내를 채운다(사용자 확인)
