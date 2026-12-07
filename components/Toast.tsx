@@ -17,11 +17,12 @@ export function useToast() {
   }, [toast]);
 
   const node = (
-    <div role="status">
+    // 상자도 fixed라 놓인 자리의 flex·grid 칸을 차지하지 않는다(PR #36 리뷰)
+    <div role="status" className="fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100%-3rem)] -translate-x-1/2">
       {toast && (
         <p
           key={toast.id}
-          className="fixed bottom-6 left-1/2 z-50 flex max-w-[calc(100%-3rem)] -translate-x-1/2 items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm font-bold whitespace-nowrap text-white shadow-lg transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+          className="flex items-center gap-4 rounded-full bg-ink px-5 py-3 text-sm font-bold whitespace-nowrap text-white shadow-lg transition duration-200 ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
         >
           <span className="truncate">{toast.text}</span>
           {toast.action &&

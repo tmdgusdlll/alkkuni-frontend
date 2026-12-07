@@ -39,7 +39,6 @@ export function DrawerButton({ productId }: { productId: number }) {
         type="button"
         onClick={toggle}
         disabled={busy || saved === undefined}
-        aria-pressed={saved ?? false}
         className={`flex h-12 shrink-0 items-center gap-1.5 rounded-full border px-4 font-bold disabled:cursor-wait ${
           saved ? "border-recall-fill/40 bg-recall-bg text-recall-fg" : "border-line bg-white text-ink-soft hover:border-brand-500 hover:text-brand-700"
         }`}

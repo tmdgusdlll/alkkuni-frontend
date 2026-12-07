@@ -21,8 +21,11 @@ export function DrawerView() {
   function load() {
     Promise.all([api<Me>("/api/me"), api<DrawerResponse>("/api/drawer")])
       .then(([me, drawer]) => {
-        if ("data" in me && "data" in drawer) return setData({ me: me.data, drawer: drawer.data });
-        goLogin();
+        // 비로그인(/api/me 401)일 때만 로그인으로. 로그인했는데 서랍만 실패하면 오류 화면을 보여준다.
+        // 그러지 않으면 /login이 로그인한 사용자를 다시 이 화면으로 보내 둘이 끝없이 오간다(PR #36 리뷰)
+        if (!("data" in me)) return goLogin();
+        if (!("data" in drawer)) return setData(null);
+        setData({ me: me.data, drawer: drawer.data });
       })
       .catch(() => setData(null));
   }
@@ -161,7 +164,7 @@ function Summary({ items, limit }: { items: DrawerItem[]; limit: number }) {
   return (
     <div className="mt-5 flex flex-wrap items-center gap-4 rounded-panel border border-brand-200 bg-brand-50 p-5">
       <p className="min-w-48 flex-1 font-extrabold break-keep text-brand-800">담아 둔 영양제를 한곳에서 확인해요</p>
-      <dl className="grid grid-cols-3 gap-2">
+      <dl className="grid w-full grid-cols-3 gap-2 sm:w-auto">
         <Stat label="담은 영양제" value={items.length} unit={` / ${limit}개`} />
         <Stat label="최근 생산 없음" value={notProduced} unit="개" tone="text-neutral-fg" />
         <Stat label="목록에서 빠짐" value={delisted} unit="개" tone="text-warn-fg" />
@@ -172,8 +175,9 @@ function Summary({ items, limit }: { items: DrawerItem[]; limit: number }) {
 
 function Stat({ label, value, unit, tone = "text-ink" }: { label: string; value: number; unit: string; tone?: string }) {
   return (
-    <div className="rounded-tile bg-white px-4 py-3 sm:w-32">
-      <dt className="text-xs whitespace-nowrap text-ink-muted">{label}</dt>
+    // 폰(360px)에서는 칸이 좁아 라벨을 낱말 단위로 줄바꿈한다(PR #36 리뷰)
+    <div className="rounded-tile bg-white px-3 py-3 sm:w-32 sm:px-4">
+      <dt className="text-xs break-keep text-ink-muted">{label}</dt>
       <dd className={`text-2xl font-extrabold tabular-nums ${tone}`}>
         {value}
         <small className="text-xs font-medium text-ink-muted">{unit}</small>

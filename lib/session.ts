@@ -17,10 +17,15 @@ export function goLogin() {
 }
 
 // 서랍 담기(PUT)·빼기(DELETE). 상태 코드만 돌려준다(204 성공, 401 비로그인, 409 한도, 0 네트워크 오류).
-// XSRF 쿠키가 아직 없으면(헤더의 /api/me보다 먼저 누름) /api/me로 만든 뒤 보낸다
+// XSRF 쿠키가 아직 없으면(헤더의 /api/me보다 먼저 누름) /api/me로 만든 뒤 보낸다.
+// 비로그인이면 /api/me가 401이고 쿠키도 생기지 않는다. 그대로 보내면 CSRF 검사가 인증보다 먼저 막아 403이 되므로
+// 쓰기를 보내지 않고 401로 돌려준다(화면이 로그인으로 보낸다, PR #36 리뷰)
 export async function drawerWrite(method: "PUT" | "DELETE", productId: number): Promise<number> {
   try {
-    if (!("X-XSRF-TOKEN" in xsrfHeaders())) await fetch("/api/me");
+    if (!("X-XSRF-TOKEN" in xsrfHeaders())) {
+      const me = await fetch("/api/me");
+      if (!me.ok) return me.status;
+    }
     const res = await fetch(`/api/drawer/items/${productId}`, { method, headers: xsrfHeaders() });
     return res.status;
   } catch {
