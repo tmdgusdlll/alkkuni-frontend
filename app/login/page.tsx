@@ -28,6 +28,7 @@ export default function LoginPage() {
             }
             title="내 서랍"
             desc="먹고 있는 영양제를 담아 두고 한곳에서 봐요."
+            ready
           />
           <Benefit
             tone="bg-recall-bg text-recall-icon"
@@ -44,7 +45,7 @@ export default function LoginPage() {
   );
 }
 
-function Benefit({ tone, icon, title, desc }: { tone: string; icon: React.ReactNode; title: string; desc: string }) {
+function Benefit({ tone, icon, title, desc, ready }: { tone: string; icon: React.ReactNode; title: string; desc: string; ready?: boolean }) {
   return (
     <li className="flex gap-3">
       <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${tone}`}>
@@ -55,7 +56,7 @@ function Benefit({ tone, icon, title, desc }: { tone: string; icon: React.ReactN
       <div>
         <p className="flex items-center gap-2 font-bold text-ink">
           {title}
-          <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>
+          {!ready && <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>}
         </p>
         <p className="mt-0.5 text-sm text-ink-muted">{desc}</p>
       </div>

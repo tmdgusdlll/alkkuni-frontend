@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { BasisBadge, BrandLabel, ExportBadge, OtherUnitBadge, ReviewBadge } from "@/components/badges";
+import { DrawerButton } from "@/components/DrawerButton";
 import { DvProgress } from "@/components/DvProgress";
 import { FormIcon } from "@/components/FormIcon";
 import { api } from "@/lib/api";
@@ -103,12 +104,15 @@ async function ProductContent({ params }: { params: PageProps<"/products/[id]">[
           </dl>
           {/* 상세에는 담은 목록이 없어 이 제품을 담은 채로 비교 화면을 연다(DESIGN.md 8.4).
               #compare는 쓰지 않는다. /explore가 스트리밍이라 이동 때 비교 칸이 아직 없어 해시 스크롤이 안 된다 */}
-          <Link
-            href={`/explore?ids=${p.id}`}
-            className="mt-5 flex h-12 items-center justify-center rounded-full bg-brand-700 font-bold text-white hover:bg-brand-800 hover:text-white"
-          >
-            비교하러 가기
-          </Link>
+          <div className="mt-5 flex gap-2">
+            <Link
+              href={`/explore?ids=${p.id}`}
+              className="flex h-12 flex-1 items-center justify-center rounded-full bg-brand-700 font-bold text-white hover:bg-brand-800 hover:text-white"
+            >
+              비교하러 가기
+            </Link>
+            <DrawerButton productId={p.id} />
+          </div>
           {p.purchaseLink && <PurchaseButton link={p.purchaseLink} />}
         </section>
 

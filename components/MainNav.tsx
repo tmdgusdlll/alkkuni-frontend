@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// AI 도우미·내 서랍은 MVP 범위 밖이라 아직 두지 않는다(DESIGN.md "MVP 범위")
+// AI 도우미는 MVP 범위 밖이라 아직 두지 않는다(DESIGN.md "MVP 범위"). 내 서랍은 검색 아이콘 오른쪽(아바타 옆)에 따로 둔다
 const MENUS = [
   { href: "/", label: "홈" },
   { href: "/explore", label: "성분 비교" },
@@ -48,6 +48,16 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
           <SearchIcon />
         </Link>
       )}
+      {/* 아바타 바로 옆(2026-12-07 사용자). 비로그인도 보이고, 누르면 서랍 화면이 로그인으로 보낸 뒤 돌아온다 */}
+      <Link
+        href="/my/drawer"
+        aria-current={pathname?.startsWith("/my/drawer") ? "page" : undefined}
+        className={`shrink-0 rounded-full px-3 py-2 text-[15px] whitespace-nowrap ${
+          pathname?.startsWith("/my/drawer") ? "bg-brand-50 font-bold text-brand-700" : "text-ink-soft hover:text-brand-700"
+        }`}
+      >
+        내 서랍
+      </Link>
     </>
   );
 }

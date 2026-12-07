@@ -14,7 +14,32 @@ export type Me = {
   // false면 회수 알림을 받을 확인된 주소가 아직 없다(직접 입력·확인은 백엔드 4단계)
   emailVerified: boolean;
   role: "USER" | "ADMIN";
+  // 로그인한 제공자. 제공자마다 따로 가입돼(계정을 합치지 않음) 다른 제공자로 들어오면 서랍이 비어 보여 프로필에 알려 준다
+  provider: "KAKAO" | "NAVER" | "GOOGLE" | null;
 };
+
+// GET /api/drawer (drawer/DrawerResponse.kt). 로그인 필요, 최근 담은 것부터. 담기·빼기는 PUT·DELETE /api/drawer/items/{productId}
+export type DrawerResponse = { items: DrawerItem[]; limit: number };
+export type DrawerItem = {
+  productId: number;
+  name: string;
+  brand: BrandRef | null;
+  form: string | null;
+  imageUrl: string | null;
+  // false면 "최근 생산 실적이 없는 제품이에요". 판매 중단이라고 단정하지 않는다
+  recentlyProduced: boolean;
+  // 식약처 목록에서 빠진 제품. 상세가 404라 링크를 걸지 않는다
+  delisted: boolean;
+  // 성분표 첫 행. 성분표가 비었으면 null
+  mainIngredient: DrawerIngredient | null;
+  // 서로 다른 성분 수. 카드는 "외 (이 값 - 1)종"
+  ingredientCount: number;
+  // mainIngredient 함량이 하루치인지. DAILY·PER_SERVING이 아니면 "표시 기준량"을 붙인다(검색 카드와 같다)
+  basisCheck: BasisCheck | null;
+  addedAt: string;
+};
+// dailyAmount가 null이면(계산 못 함, 검수 대기, 오류 의심) 이름만 보여준다
+export type DrawerIngredient = { name: string; dailyAmount: number | null; dailyUnit: string | null; displayUnit: string | null };
 
 // core: BasisCheck, ParseStatus
 export type BasisCheck = "DAILY" | "PER_SERVING" | "MISMATCH" | "UNVERIFIED" | "UNREADABLE";
