@@ -78,6 +78,15 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 다음 할 일
 
+### CSP 차단 전환 (PR #38 뒤)
+
+지금은 `Content-Security-Policy-Report-Only`라 아무것도 막지 않는다. 위반이 없으면 `next.config.ts`의 헤더 이름만 `Content-Security-Policy`로 바꾸는 PR을 낸다. 위반을 모으는 `report-uri`는 두지 않았다(받을 곳을 백엔드에 새로 만들어야 하고, 화면 수가 적어 직접 돌려 보는 것으로 충분하다). 그래서 확인 범위는 아래 브라우저에서 직접 본 것까지다.
+
+- 검증 기준(운영, 개발자 도구 콘솔에서 `Content Security Policy` 경고 0건)
+  - 데스크톱 Chrome: 메인·검색·검색 결과·탐색·건강고민·브랜드·상세·소식, 카카오·네이버·구글 로그인, 서랍 담기·빼기·되돌리기, 로그아웃
+  - 폰: iOS Safari, Android Chrome, 카카오톡·네이버 앱 안 브라우저(인앱이 넣는 스크립트가 막히면 그 화면만 깨진다). 폰은 콘솔을 보기 어려워 차단 전환 직후 같은 흐름을 다시 돌려 깨지는 곳이 없는지 본다
+  - 차단 뒤 깨지면 헤더 이름만 Report-Only로 되돌리는 커밋으로 바로 돌린다
+
 ### 배포 (브랜치 `feat/deploy`, 2026-11-18)
 
 백엔드 `docs/PLANNING.md` "배포"의 레포별 분리를 따른다. web은 이 레포의 compose(프로젝트 `alkkuni-web`)로 EC2 `/opt/alkkuni/web/`에서 따로 뜨고, 백엔드 네트워크 `alkkuni_default`에 들어가 Nginx가 `web:3000`으로 찾는다. AWS 준비(ECR `alkkuni-web`, EC2 역할 pull 권한, 배포 역할 `alkkuni-web-deploy`, 레포 Secrets)는 2026-11-18 끝났다.
@@ -115,10 +124,11 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 작업 로그
 
-### 2026-12-07 (CSP, `feat/csp`)
+### 2026-12-07 (CSP, `feat/csp`, PR #38)
 - nonce 방식을 접고 nonce 없는 CSP로 정함(사용자 A). Next 16 문서: nonce는 모든 화면을 요청마다 새로 그려야 하고 PPR과 함께 못 쓴다. 지금 거의 모든 화면이 미리 만든 틀(◐)이고, 부하 테스트에서 페이지가 15~20 RPS 한계(web CPU 유력)라 요청마다 전부 그리면 더 낮아질 수 있고, 다음 개선 후보인 페이지 CloudFront 캐시도 못 한다(캐시된 HTML에 지난 nonce). SRI(실험)는 JS 파일만 지켜 Next 인라인 스크립트에는 못 쓴다
 - `next.config.ts` `headers()`: `script-src 'self' 'unsafe-inline'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`(CloudFront X-Frame-Options SAMEORIGIN과 같게), `connect-src`·`font-src 'self'`, `img-src`는 쇼핑몰 CDN 사진 때문에 `https:`. 화면에 스크립트를 직접 넣는 XSS는 React 자동 이스케이프가 막는다(`dangerouslySetInnerHTML`은 메인 고정 JSON-LD뿐). 사용자가 쓴 HTML을 그대로 보여주는 기능이 생기면 nonce를 다시 본다
-- 처음에는 `Content-Security-Policy-Report-Only`(막지 않고 콘솔에만 남김). 운영에서 화면·로그인·서랍 담기를 돌려 위반이 없으면 `Content-Security-Policy`로 바꾸는 PR을 따로 낸다
+- 처음에는 `Content-Security-Policy-Report-Only`(막지 않고 콘솔에만 남김). 차단 전환은 "다음 할 일"의 검증 기준을 따른다
+- PR #38 리뷰(Important 0·Nit 3 모두 반영): ① `report-uri`가 없어 위반이 내 브라우저 콘솔에만 남는다. 수집 엔드포인트는 만들지 않고, 인앱 브라우저·폰까지 직접 볼 범위를 "다음 할 일"에 적었다 ② 백엔드 PROGRESS가 아직 "nonce 미들웨어"라 백엔드 PR로 고친다 ③ 차단 전환이 작업 로그에만 있어 "다음 할 일"에 항목·검증 기준을 넣었다. 보안 리뷰(`/security-review`): 취약점 0건(`unsafe-inline`·Report-Only는 알려진 트레이드오프)
 - 확인(로컬 프로덕션 빌드, Playwright): 13개 화면(메인·검색·탐색·건강고민·브랜드·상세·로그인·서랍·소식·약관) + 클라이언트 이동에서 위반 0건. 일부러 외부 스크립트·`<object>`를 넣으면 위반이 찍혀 검출이 동작함을 봤다. 빌드 후 화면 종류(◐ 미리 만든 틀) 그대로. 로컬 검색 API가 500이라(오래된 로컬 프로세스, 부수 문제) 검색 결과 화면은 오류 화면으로만 봤다
 
 ### 2026-12-07 (로그인 필요 안내·빈 검색 화면, `feat/login-notice-search-empty`, PR #37)
