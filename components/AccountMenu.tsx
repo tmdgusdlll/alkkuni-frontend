@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { xsrfHeaders } from "@/lib/session";
 import type { Me } from "@/types/api";
 
 // 헤더 오른쪽 로그인 버튼 / 프로필 아바타(DESIGN.md 6.3).
@@ -89,12 +90,7 @@ function Account({ me, onLogout }: { me: Me | null | undefined; onLogout: (messa
   }
 
   async function logout() {
-    // 쓰기 요청은 XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더로 돌려보낸다(이중 제출)
-    const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
-    const res = await fetch("/api/auth/logout", {
-      method: "POST",
-      headers: token ? { "X-XSRF-TOKEN": decodeURIComponent(token) } : {},
-    }).catch(() => null);
+    const res = await fetch("/api/auth/logout", { method: "POST", headers: xsrfHeaders() }).catch(() => null);
     if (res?.ok) return onLogout("로그아웃했어요.");
     // 다른 탭에서 이미 로그아웃했으면 토큰 쿠키가 지워져 403이 온다. 실제로 로그아웃 상태면 그대로 비로그인으로 바꾼다
     const still = await api<Me>("/api/me").catch(() => null);
@@ -124,6 +120,11 @@ function Account({ me, onLogout }: { me: Me | null | undefined; onLogout: (messa
         <p className="truncate px-3 pt-2 font-bold">{name}</p>
         {me.email && <p className="truncate px-3 text-sm text-ink-muted">{me.email}</p>}
         <hr className="my-2 border-line-soft" />
+        {/* 계정 관리(탈퇴)는 백엔드 3단계 C 뒤에 연다(2026-12-07 사용자: 프로필 메뉴에 둔다) */}
+        <p className="flex items-center px-3 py-2 text-ink-muted">
+          계정 관리
+          <span className="ml-auto rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>
+        </p>
         {/* 바로 로그아웃하지 않고 한 번 묻는다(2026-12-07 사용자) */}
         <button
           type="button"

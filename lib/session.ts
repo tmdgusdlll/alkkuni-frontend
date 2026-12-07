@@ -1,0 +1,29 @@
+// 로그인이 필요한 요청(브라우저 전용). 세션 쿠키가 브라우저에만 있어 서버 컴포넌트에서는 부르지 않는다
+
+// 쓰기 요청은 XSRF-TOKEN 쿠키 값을 X-XSRF-TOKEN 헤더로 돌려보낸다(이중 제출). 쿠키는 GET /api/me가 만든다
+export function xsrfHeaders(): Record<string, string> {
+  const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
+  return token ? { "X-XSRF-TOKEN": decodeURIComponent(token) } : {};
+}
+
+// 로그인 화면 주소. 로그인 뒤 돌아올 화면(우리 사이트 경로)을 붙인다. 백엔드도 경로를 다시 검사한다
+export function loginPath(back: string) {
+  return `/login?redirect=${encodeURIComponent(back)}`;
+}
+
+// 지금 화면으로 돌아오는 로그인 화면으로 보낸다
+export function goLogin() {
+  location.assign(loginPath(location.pathname + location.search));
+}
+
+// 서랍 담기(PUT)·빼기(DELETE). 상태 코드만 돌려준다(204 성공, 401 비로그인, 409 한도, 0 네트워크 오류).
+// XSRF 쿠키가 아직 없으면(헤더의 /api/me보다 먼저 누름) /api/me로 만든 뒤 보낸다
+export async function drawerWrite(method: "PUT" | "DELETE", productId: number): Promise<number> {
+  try {
+    if (!("X-XSRF-TOKEN" in xsrfHeaders())) await fetch("/api/me");
+    const res = await fetch(`/api/drawer/items/${productId}`, { method, headers: xsrfHeaders() });
+    return res.status;
+  } catch {
+    return 0;
+  }
+}

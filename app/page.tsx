@@ -242,6 +242,7 @@ const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; ico
   {
     title: "내 서랍",
     desc: "먹는 영양제 모아보기",
+    href: "/my/drawer",
     tone: "bg-ok-bg text-ok-fg",
     icon: (
       <>
