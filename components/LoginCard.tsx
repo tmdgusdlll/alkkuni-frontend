@@ -33,7 +33,9 @@ function sitePath(v: string | null): string | null {
   if (!v || /[\u0000-\u001F\u007F\\]/u.test(v) || !v.startsWith("/") || v.startsWith("//")) return null;
   try {
     const u = new URL(v, location.origin);
-    return u.origin === location.origin ? u.pathname + u.search + u.hash : null;
+    // 해석하며 점 구간이 접혀 "/.//evil.com"이 "//evil.com"이 될 수 있어 결과를 다시 본다
+    const out = u.pathname + u.search + u.hash;
+    return u.origin === location.origin && !out.startsWith("//") ? out : null;
   } catch {
     return null;
   }
