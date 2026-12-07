@@ -234,7 +234,9 @@ const GUIDES = [
 function EmptyGuide() {
   return (
     <section className="mt-10">
-      <h1 className="text-xl font-extrabold tracking-tight text-ink">무엇을 찾을지 모르겠다면</h1>
+      {/* 검색 결과 화면의 제목('…' 검색 결과)과 맞춰 이 화면에도 h1을 둔다 */}
+      <h1 className="sr-only">제품 검색</h1>
+      <h2 className="text-xl font-extrabold tracking-tight text-ink">무엇을 찾을지 모르겠다면</h2>
       <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {GUIDES.map((g) => (
           <li key={g.href}>

@@ -49,7 +49,8 @@ function markLoginStarted() {
 export function LoginCard() {
   const [remember, setRemember] = useState(false);
   const [failed, setFailed] = useState(false);
-  // 로그인이 필요한 기능(서랍 등)에서 보내져 왔는지. 그런 화면만 돌아갈 경로(redirect)를 붙여 보낸다(lib/session goLogin)
+  // 로그인이 필요한 기능(서랍 등)에서 보내져 왔는지. 그런 화면만 돌아갈 경로(redirect)를 붙여 보낸다(lib/session goLogin).
+  // 버린 경로(다른 사이트 등)면 "보던 화면으로 돌아가요"가 거짓이 되어 띄우지 않는다
   const [required, setRequired] = useState(false);
   const [inApp, setInApp] = useState<InApp>(null);
   // 외부 브라우저로 여는 주소. 지금 주소를 그대로 넘긴다
@@ -64,11 +65,11 @@ export function LoginCard() {
     const back = params.get("redirect");
     const safeBack = sitePath(back);
     api<Me>("/api/me")
-      .then((res) => "data" in res && location.replace(safeBack ?? "/"))
+      // 로그인 안내는 비로그인이 확인된 뒤에 띄운다(로그인한 사람이 넘어가기 전에 잠깐 보지 않게, PR #37 리뷰)
+      .then((res) => ("data" in res ? location.replace(safeBack ?? "/") : setRequired(safeBack !== null)))
       .catch(() => {});
     /* eslint-disable react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값을 한 번 읽는다 */
     setFailed(params.has("loginError"));
-    setRequired(back !== null);
     setRedirect(safeBack);
     // 실패해 돌아왔거나 그냥 다시 온 경우 지난 표시를 지운다(다음 화면에서 환영 안내가 잘못 뜨지 않게)
     loginStarted("clear");
