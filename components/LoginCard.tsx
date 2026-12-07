@@ -26,6 +26,19 @@ function loginHref(provider: "kakao" | "naver" | "google", remember: boolean, re
   return `/oauth2/authorization/${provider}${qs ? `?${qs}` : ""}`;
 }
 
+// 로그인 뒤 돌아갈 값이 우리 사이트 경로면 그 경로, 아니면 null(open redirect 방지).
+// 브라우저는 주소의 탭·줄바꿈을 지워 "/\t/evil.com"이 "//evil.com"(다른 사이트)이 되므로, 제어 문자·역슬래시를 먼저 버리고
+// 실제로 해석한 출처가 같은지 본다
+function sitePath(v: string | null): string | null {
+  if (!v || /[\u0000-\u001F\u007F\\]/u.test(v) || !v.startsWith("/") || v.startsWith("//")) return null;
+  try {
+    const u = new URL(v, location.origin);
+    return u.origin === location.origin ? u.pathname + u.search + u.hash : null;
+  } catch {
+    return null;
+  }
+}
+
 // 돌아왔을 때 헤더가 "방금 로그인함" 안내를 띄우도록 표시를 남긴다(AccountMenu)
 function markLoginStarted() {
   loginStarted("set");
@@ -37,15 +50,15 @@ export function LoginCard() {
   const [inApp, setInApp] = useState<InApp>(null);
   // 외부 브라우저로 여는 주소. 지금 주소를 그대로 넘긴다
   const [externalHref, setExternalHref] = useState<string | null>(null);
-  // 로그인 뒤 돌아갈 화면. "/"로 시작하는 경로만 넘긴다("//host"는 다른 사이트)
+  // 로그인 뒤 돌아갈 화면. 우리 사이트 경로만(sitePath)
   const [redirect, setRedirect] = useState<string | null>(null);
 
   // 주소·UA는 브라우저에서만 안다. 서버에서 읽으면 이 화면이 요청마다 그려져야 한다
   useEffect(() => {
-    // 이미 로그인했으면(북마크·뒤로 가기) 메인으로 보낸다. 비로그인이면 401이라 그대로 둔다
+    // 이미 로그인했으면(북마크·뒤로 가기) 돌아갈 화면(없으면 메인)으로 보낸다. 비로그인이면 401이라 그대로 둔다
     const params = new URLSearchParams(location.search);
     const back = params.get("redirect");
-    const safeBack = back && /^\/(?![/\\])/u.test(back) ? back : null;
+    const safeBack = sitePath(back);
     api<Me>("/api/me")
       .then((res) => "data" in res && location.replace(safeBack ?? "/"))
       .catch(() => {});
