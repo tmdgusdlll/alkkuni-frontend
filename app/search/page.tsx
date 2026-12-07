@@ -5,7 +5,7 @@ import { BasisBadge, ExportBadge, ReviewBadge } from "@/components/badges";
 import { FormIcon } from "@/components/FormIcon";
 import { Pagination } from "@/components/Pagination";
 import { ProductPhoto } from "@/components/ProductPhoto";
-import { SearchBar } from "@/components/SearchBar";
+import { SearchBar, SearchExamples } from "@/components/SearchBar";
 import { displayAmount, productMeta, splitBrandName } from "@/lib/format";
 import { getSearch } from "@/lib/queries";
 import type { MatchedIngredient, ProductSearchItem, ProductSearchResponse, ProductSearchSort } from "@/types/api";
@@ -47,7 +47,8 @@ async function SearchContent({ searchParams }: { searchParams: PageProps<"/searc
     return (
       <>
         <SearchBar />
-        <p className="mt-10 text-center text-ink-muted">검색어를 입력해 주세요.</p>
+        <SearchExamples className="mt-4" />
+        <EmptyGuide />
       </>
     );
   }
@@ -221,6 +222,39 @@ function BasisHelp() {
         제품 성분표에 적힌 기준량(예: 1정)당 함량이에요. 하루 섭취량과 같은지 확인하지 못했어요. 확인한 제품에는 ‘1일 기준’을 붙여요.
       </p>
     </details>
+  );
+}
+
+// 검색어 없이 들어왔을 때(헤더·내 서랍 "영양제 추가") 빈 화면 대신 찾는 길과 서랍에 담는 방법을 보여 준다
+const GUIDES = [
+  { href: "/explore", title: "성분으로 비교하기", desc: "성분을 고르면 제품별 1일 함량을 나란히 봐요" },
+  { href: "/concern", title: "건강고민으로 찾기", desc: "성분을 몰라도 고민에서 시작해 원료·형태로 좁혀요" },
+];
+
+function EmptyGuide() {
+  return (
+    <section className="mt-10">
+      {/* 검색 결과 화면의 제목('…' 검색 결과)과 맞춰 이 화면에도 h1을 둔다 */}
+      <h1 className="sr-only">제품 검색</h1>
+      <h2 className="text-xl font-extrabold tracking-tight text-ink">무엇을 찾을지 모르겠다면</h2>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        {GUIDES.map((g) => (
+          <li key={g.href}>
+            <Link href={g.href} className="block h-full rounded-card border border-line bg-white p-5 shadow-card hover:border-brand-500">
+              <span className="font-bold text-ink">{g.title} →</span>
+              <span className="mt-1 block text-sm break-keep text-ink-muted">{g.desc}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 rounded-panel bg-brand-50 p-5 text-sm break-keep text-ink-soft">
+        <b className="text-brand-800">서랍에 담으려면</b> 제품을 찾아 상세 화면에서 ‘서랍에 담기’를 눌러 주세요. 담은 제품은{" "}
+        <Link href="/my/drawer" className="font-bold text-brand-700">
+          내 서랍
+        </Link>
+        에 모여요.
+      </p>
+    </section>
   );
 }
 
