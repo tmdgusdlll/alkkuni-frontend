@@ -69,3 +69,10 @@ function prefixEnd(name: string, key: string): number | null {
   }
   return k < key.length ? null : i;
 }
+
+// 기능성 원문에서 한 줄에 붙은 원 번호("…필요②정상적인…") 앞에서만 줄을 바꾼다. 글자는 바꾸지 않는다.
+// 이미 줄 첫머리에 있는 번호, 여는 괄호·물결 뒤 번호("(①)", "①~③"), 원문의 빈 줄(성분별 묶음)은 그대로 둔다.
+// 문장 속 번호("①과 ②의")도 나뉘지만 기능성 원문에는 드물다. ㉑ 이상은 대상이 아니다
+export function breakNumbered(text: string) {
+  return text.replace(/(?<=[^\s(（~～])[ \t]*(?=[①-⑳])/gu, "\n");
+}

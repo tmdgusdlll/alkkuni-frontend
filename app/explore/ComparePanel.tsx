@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AmountCell, barValue } from "@/components/AmountCell";
 import { BasisBadge, BrandLabel, ExportBadge, ReviewBadge } from "@/components/badges";
 import { FormIcon } from "@/components/FormIcon";
+import { InlineLoadError } from "@/components/LoadError";
 import { api } from "@/lib/api";
 import { productMeta } from "@/lib/format";
 import type { CompareIngredient, CompareProduct, ProductCompareResponse, ProductDetailResponse } from "@/types/api";
@@ -38,10 +39,12 @@ export function ComparePanel({ ids, href }: Props) {
       {ids.length === 0 ? (
         <Empty>위 목록이나 검색에서 제품을 담아 보세요. 3개까지 나란히 비교할 수 있어요.</Empty>
       ) : (
-        // 담은 제품이 바뀌면 이전 표 대신 "불러오는 중"을 보여준다
-        <Suspense key={ids.join(",")} fallback={<Empty>불러오는 중…</Empty>}>
-          {ids.length === 1 ? <One id={ids[0]} href={href} /> : <Table ids={ids} href={href} />}
-        </Suspense>
+        // 담은 제품이 바뀌면 이전 표 대신 "불러오는 중"을 보여준다. 5xx는 비교 칸 안에만 오류를 띄운다
+        <InlineLoadError key={ids.join(",")} title="담은 제품을 불러오지 못했어요." compact>
+          <Suspense fallback={<Empty>불러오는 중…</Empty>}>
+            {ids.length === 1 ? <One id={ids[0]} href={href} /> : <Table ids={ids} href={href} />}
+          </Suspense>
+        </InlineLoadError>
       )}
     </section>
   );
@@ -76,7 +79,7 @@ async function One({ id, href }: { id: number; href: Props["href"] }) {
 async function Table({ ids, href }: { ids: number[]; href: Props["href"] }) {
   const res = await api<ProductCompareResponse>(`/api/products/compare?ids=${ids.join(",")}`);
   // 4xx는 백엔드 문구(없는 제품 등). 어느 제품인지는 문구에만 있어, 정상 제품을 남길 수 있게 하나씩 빼는 링크를 둔다.
-  // 5xx는 api()가 던져 error.tsx로
+  // 5xx는 api()가 던져 비교 칸의 InlineLoadError로
   if ("error" in res) {
     return (
       <div role="alert" className="mt-4 rounded-card border border-dashed border-line px-4 py-8 text-center text-ink-muted">

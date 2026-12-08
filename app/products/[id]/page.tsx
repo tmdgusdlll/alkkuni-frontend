@@ -8,7 +8,7 @@ import { DrawerButton } from "@/components/DrawerButton";
 import { DvProgress } from "@/components/DvProgress";
 import { FormIcon } from "@/components/FormIcon";
 import { api } from "@/lib/api";
-import { displayAmount, formatAmount, formatDate } from "@/lib/format";
+import { breakNumbered, displayAmount, formatAmount, formatDate } from "@/lib/format";
 import type { DetailIngredient, DetailRecall, ProductDetailResponse, PurchaseLink } from "@/types/api";
 
 // 탭 제목과 본문이 같은 요청 안에서 한 번만 부르게 묶는다(api()가 timeout signal을 넘겨 fetch 자동 중복 제거를 믿지 않음).
@@ -138,9 +138,10 @@ async function ProductContent({ params }: { params: PageProps<"/products/[id]">[
                   ))}
                 </ul>
               )}
-              {/* 원문의 줄바꿈·번호를 그대로 둔다(성분별 구조가 제품마다 달라 나누지 않음) */}
+              {/* 원문의 줄바꿈·번호를 그대로 둔다(성분별 구조가 제품마다 달라 나누지 않음).
+                  글자는 바꾸지 않고, 한 줄에 붙은 ①② 앞에서만 줄을 바꾼다(lib/format.ts) */}
               <p className="mt-4 whitespace-pre-line rounded-card bg-white p-4 text-[15px] leading-relaxed text-ink-soft">
-                {p.functionality}
+                {breakNumbered(p.functionality)}
               </p>
             </section>
           )}
@@ -227,8 +228,8 @@ function IngredientTable({
           </ul>
         </>
       )}
-      <p className="mt-4 text-xs text-ink-muted">
-        100%를 넘으면 막대가 가득 차고 진하게 표시돼요.
+      <p className="mt-4 text-xs break-keep text-ink-muted">
+        100%를 넘는 성분은 막대를 가득 채우고 ‘기준치 초과’를 붙여요.
         {ingredients.some((g) => g.dailyAmount === null) && " 1일 함량을 계산하지 못한 성분은 성분표 원문 값(기준량당)을 그대로 보여줘요."}
       </p>
     </section>
