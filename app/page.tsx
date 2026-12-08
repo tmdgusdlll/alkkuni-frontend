@@ -41,9 +41,10 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD).replace(/</g, "\\u003c") }}
       />
       <div className="bg-brand-50">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center px-6 py-24 text-center">
-          <h1 className="text-[40px] font-extrabold tracking-tight text-ink">어떤 영양제가 궁금하세요?</h1>
-          <p className="mt-3 text-ink-muted">식약처 공공데이터로 성분과 함량을 한눈에 비교해 드려요</p>
+        {/* 폰에서 40px이면 "궁금하/세요?"처럼 단어 중간에서 끊겨 줄이고, 줄바꿈은 어절 단위(break-keep)로 */}
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center px-6 py-14 text-center sm:py-24">
+          <h1 className="text-[28px] font-extrabold tracking-tight break-keep text-balance text-ink sm:text-[40px]">어떤 영양제가 궁금하세요?</h1>
+          <p className="mt-3 break-keep text-balance text-ink-muted">식약처 공공데이터로 성분과 함량을 한눈에 비교해 드려요</p>
           <div className="mt-8 w-full max-w-[660px]">
             <SearchBar size="hero" />
           </div>
@@ -206,7 +207,7 @@ async function TopProducts({ ing, result }: { ing: IngredientItem; result: Promi
 // 기능이 생기면 href를 채운다(내 서랍·회수 알림은 로그인 뒤, AI 도우미는 API 뒤)
 const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; icon: React.ReactNode }[] = [
   {
-    title: "성분 비교하기",
+    title: "성분 비교",
     desc: "함량을 나란히",
     href: "/explore",
     tone: "bg-brand-100 text-brand-700",

@@ -258,7 +258,7 @@ async function Result({ category, material, form }: Cond) {
       </div>
       <h2 className="mt-4 text-xl font-extrabold text-ink">조건에 맞는 제품 {totalCount.toLocaleString()}개</h2>
       {/* 함량순은 판매 추정 단계를 함량보다 앞에 둔다(백엔드 PLANNING.md "노출 순서·판매 필터", 2026-11-30) */}
-      <p className="mt-1 text-sm text-ink-muted">판매 중으로 보이는 제품부터, 1일 함량 순서로 보여 드려요. 위 {TOP}개만 보여요.</p>
+      <p className="mt-1 text-sm text-ink-muted">최근 생산 실적이 있는 제품부터, 1일 함량 순서로 보여 드려요. 위 {TOP}개만 보여요.</p>
       {rows.length === 0 ? (
         <Message>조건에 맞는 제품이 없어요.</Message>
       ) : (

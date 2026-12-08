@@ -111,7 +111,7 @@ function Results({ params, data }: { params: Params; data: ProductSearchResponse
           )}
           {/* 함량순은 판매 추정 단계를 함량보다 앞에 둔다(백엔드 PLANNING.md "노출 순서·판매 필터", 2026-11-30) */}
           {params.sort === "amount" && (
-            <p className="mt-1 text-sm text-ink-muted">판매 중으로 보이는 제품부터, 1일 함량 순서로 보여 드려요.</p>
+            <p className="mt-1 text-sm text-ink-muted">최근 생산 실적이 있는 제품부터, 1일 함량 순서로 보여 드려요.</p>
           )}
           {/* 검색어가 브랜드 표기면 이름에 검색어가 없는 그 브랜드 제품("애터미" → "ATOMY …")도 더해져 이유를 알린다 */}
           {data.matchedBrand && (
@@ -231,7 +231,7 @@ function BasisHelp() {
 
 // 검색어 없이 들어왔을 때(헤더·내 서랍 "영양제 추가") 빈 화면 대신 찾는 길과 서랍에 담는 방법을 보여 준다
 const GUIDES = [
-  { href: "/explore", title: "성분으로 비교하기", desc: "성분을 고르면 제품별 1일 함량을 나란히 봐요" },
+  { href: "/explore", title: "성분 비교", desc: "성분을 고르면 제품별 1일 함량을 나란히 봐요" },
   { href: "/concern", title: "건강고민으로 찾기", desc: "성분을 몰라도 고민에서 시작해 원료·형태로 좁혀요" },
 ];
 

@@ -99,15 +99,16 @@ async function Table({ ids, href }: { ids: number[]; href: Props["href"] }) {
   const { products, ingredients } = res.data;
 
   return (
+    // 폰(390px)에서 제품 2개가 한 화면에 들어오게 열 폭·여백을 줄인다(3개는 가로로 넘기고, 성분 열은 고정)
     <div className="mt-4 overflow-x-auto rounded-card border border-line bg-white shadow-card">
       <table className="w-full border-collapse text-left">
         <thead className="border-b border-line">
           <tr>
-            <th scope="col" className="sticky left-0 z-10 bg-white px-4 py-3 align-bottom text-xs font-medium text-ink-muted shadow-[1px_0_0_var(--color-line-soft)]">
+            <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-3 align-bottom text-xs font-medium break-keep text-ink-muted shadow-[1px_0_0_var(--color-line-soft)] sm:px-4">
               성분 (1일 함량)
             </th>
             {products.map((p, i) => (
-              <th key={p.id} scope="col" className="min-w-52 px-4 py-4 align-top font-normal">
+              <th key={p.id} scope="col" className="min-w-32 px-3 py-4 align-top font-normal sm:min-w-52 sm:px-4">
                 <ProductHead p={p} index={i} remove={href(ids.filter((x) => x !== p.id))} />
               </th>
             ))}
@@ -120,14 +121,14 @@ async function Table({ ids, href }: { ids: number[]; href: Props["href"] }) {
               <tr key={ing.ingredientId ?? `raw:${ing.name}`} className="border-b border-line-soft last:border-b-0">
                 <th
                   scope="row"
-                  className="sticky left-0 z-10 w-40 min-w-32 bg-white px-4 py-3 align-top text-sm font-bold break-keep text-ink-soft shadow-[1px_0_0_var(--color-line-soft)]"
+                  className="sticky left-0 z-10 w-24 min-w-20 bg-white px-3 py-3 align-top text-sm font-bold break-keep text-ink-soft shadow-[1px_0_0_var(--color-line-soft)] sm:w-40 sm:min-w-32 sm:px-4"
                 >
                   {ing.name}
                 </th>
                 {ing.values.map((values, i) => {
                   const top = max?.highlight && values.length === 1 && barValue(values[0], ing) === max.value;
                   return (
-                    <td key={products[i].id} className={`px-4 py-3 align-top ${top ? "bg-brand-50" : ""}`}>
+                    <td key={products[i].id} className={`px-3 py-3 align-top sm:px-4 ${top ? "bg-brand-50" : ""}`}>
                       <AmountCell values={values} ing={ing} barMax={max ? max.value : null} />
                       {/* 색만으로 구분하지 않게 글자도 단다(DESIGN.md 2.2) */}
                       {top && <p className="mt-1 text-xs font-bold text-brand-700">가장 많음</p>}

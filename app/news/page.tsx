@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { TAGS, UNKNOWN_TAG } from "@/components/NewsList";
 import { Pagination } from "@/components/Pagination";
 import { getNews } from "@/lib/queries";
+import { companyName } from "@/lib/format";
 import type { NewsItem } from "@/types/api";
 
 export const metadata: Metadata = {
@@ -113,7 +114,7 @@ function TimelineCard({ n }: { n: NewsItem }) {
             {n.date && <span className="ml-auto text-sm tabular-nums text-ink-muted">{Number(n.date.slice(8))}일</span>}
           </div>
           <p className="mt-2 font-bold break-keep text-ink">{n.title}</p>
-          {n.manufacturer && <p className="mt-0.5 text-xs text-ink-muted">제조사 {n.manufacturer}</p>}
+          {n.manufacturer && <p className="mt-0.5 text-xs text-ink-muted">제조사 {companyName(n.manufacturer)}</p>}
         </div>
         {n.reason && (
           <p className="flex items-start gap-2 border-t border-recall-border bg-recall-bg px-5 py-2.5 text-sm text-recall-fg">

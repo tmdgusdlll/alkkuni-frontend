@@ -20,7 +20,7 @@ export function MainNav() {
 export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
     <>
-      <nav aria-label="주 메뉴" className="order-last -ml-2.5 flex w-full items-center gap-1 sm:order-none sm:ml-0 sm:w-auto">
+      <nav aria-label="주 메뉴" className="order-last -ml-3.5 flex w-full items-center gap-1 sm:order-none sm:ml-0 sm:w-auto">
         {MENUS.map((m) => {
           const active = m.href === "/" ? pathname === "/" : !!pathname?.startsWith(m.href);
           return (
@@ -28,7 +28,7 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
               key={m.href}
               href={m.href}
               aria-current={active ? "page" : undefined}
-              className={`rounded-full px-2.5 py-2 text-[15px] whitespace-nowrap sm:px-3.5 ${
+              className={`rounded-full px-3.5 py-2 text-[15px] whitespace-nowrap ${
                 active ? "bg-brand-50 font-bold text-brand-700" : "text-ink-soft hover:text-brand-700"
               }`}
             >

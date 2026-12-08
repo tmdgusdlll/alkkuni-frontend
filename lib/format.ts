@@ -30,8 +30,17 @@ export function formatDate(iso: string) {
 }
 
 // 제품 부가정보 한 줄: "제조사 OO · 정 · 2026.10.23 신고". 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 "제조사"를 붙인다(DESIGN.md 9)
+// 제조사 법인 표기를 "(주)"로 맞춘다(2026-12-08 사용자). 원문은 "주식회사 OO"·"(주)OO"·"㈜OO"·"OO 주식회사"가 섞여 있다.
+// 앞에 붙은 건 "(주)OO", 뒤에 붙은 건 "OO(주)". 유한회사 등 다른 법인 표기는 그대로 둔다
+export function companyName(name: string) {
+  return name
+    .trim()
+    .replace(/^(?:주식회사|\(\s*주\s*\)|㈜)\s*/u, "(주)")
+    .replace(/\s*(?:주식회사|\(\s*주\s*\)|㈜)$/u, "(주)");
+}
+
 export function productMeta(p: { manufacturer: string | null; form: string | null; reportedOn?: string | null }) {
-  return [p.manufacturer && `제조사 ${p.manufacturer}`, p.form, p.reportedOn && `${formatDate(p.reportedOn)} 신고`]
+  return [p.manufacturer && `제조사 ${companyName(p.manufacturer)}`, p.form, p.reportedOn && `${formatDate(p.reportedOn)} 신고`]
     .filter(Boolean)
     .join(" · ");
 }
