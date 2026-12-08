@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { AmountCell, barMaxOf } from "@/components/AmountCell";
 import { BasisBadge, BrandLabel, ExportBadge, OtherUnitBadge, ReviewBadge } from "@/components/badges";
 import { FormIcon } from "@/components/FormIcon";
-import { InlineLoadError, QuietBoundary } from "@/components/LoadError";
+import { InlineLoadError } from "@/components/LoadError";
 import { Pagination } from "@/components/Pagination";
 import { ComparePanel } from "./ComparePanel";
 import { getBrands, getCategories, getExplore, getIngredients, getSearch } from "@/lib/queries";
@@ -174,7 +175,8 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
           <div className="mt-8 flex flex-wrap items-start gap-8">
             <section className="min-w-0 flex-[999_1_560px]">
               <ProductSearch params={params} />
-              {/* 5xx는 목록 자리에만 오류를 띄운다. 필터·비교 칸은 남는다.
+              {/* 5xx는 목록 자리에만 오류를 띄운다. 필터·비교 칸은 남는다. key에 담은 제품·검색어는 넣지 않아(넣으면 담을 때마다 목록을 다시 불러온다)
+                  목록이 실패한 채 비교만 바꾸면 오류가 남는다. 그때는 "다시 시도"로 푼다.
                   key가 바뀌면 새 경계라 조건·정렬·페이지가 바뀔 때 이전 결과 대신 "불러오는 중"을 보여준다 */}
               <InlineLoadError key={listKey} title="제품 목록을 불러오지 못했어요.">
                 <Suspense fallback={<Loading />}>
@@ -425,12 +427,9 @@ function Filters({
                 {unit ? (
                   <span className="text-sm text-ink-muted">{unit}</span>
                 ) : (
-                  // 단위 표시는 보조라 실패하면 비운다(목록 오류는 결과 자리에서 알린다)
-                  <QuietBoundary>
-                    <Suspense fallback={null}>
-                      <ResultUnit params={params} byId={byId} baseId={base.id} />
-                    </Suspense>
-                  </QuietBoundary>
+                  <Suspense fallback={null}>
+                    <ResultUnit params={params} byId={byId} baseId={base.id} />
+                  </Suspense>
                 )}
               </FilterRow>
 
@@ -467,8 +466,16 @@ function Filters({
 }
 
 // 기준값이 없는 기준 성분의 단위. 결과 표와 같은 응답(getExplore)에서 찾는다
+// 단위 표시는 보조라 5xx면 비운다(목록 오류는 결과 자리에서 알린다). 에러 경계 대신 여기서 잡아, 목록 "다시 시도"(페이지 다시 받기) 때 함께 다시 그려진다
 async function ResultUnit({ params, byId, baseId }: { params: Params; byId: Map<number, IngredientItem>; baseId: number }) {
-  const res = await getExplore(exploreQuery(params, byId));
+  let res;
+  try {
+    res = await getExplore(exploreQuery(params, byId));
+  } catch (e) {
+    // Next 내부 신호(요청 때로 미루기 등)는 다시 던진다
+    unstable_rethrow(e);
+    return null;
+  }
   if ("error" in res) return null;
   const unit = res.data.items
     .flatMap((it) => it.amounts.find((a) => a.ingredientId === baseId)?.values ?? [])
@@ -655,7 +662,7 @@ function ProductSearch({ params }: { params: Params }) {
         </button>
       </form>
       {params.q && (
-        <InlineLoadError key={params.q} title={`‘${params.q}’ 검색 결과를 불러오지 못했어요.`}>
+        <InlineLoadError key={params.q} title={`‘${params.q}’ 검색 결과를 불러오지 못했어요.`} compact>
           <Suspense fallback={<p className="mt-3 text-sm text-ink-muted">찾는 중…</p>}>
             <ProductSearchResults params={params} />
           </Suspense>

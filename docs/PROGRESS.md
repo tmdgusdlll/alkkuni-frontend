@@ -124,13 +124,14 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 작업 로그
 
-### 2026-12-08 (기준치 막대·오류 범위, `fix/dv-bar-error-scope`)
+### 2026-12-08 (기준치 막대·오류 범위, `fix/dv-bar-error-scope`, PR #39)
 - 디자인 평가(`/impeccable critique`, 23/40) P1 두 개를 고친다. 사용자가 Playwright 전후 시안을 보고 정함
 - 기준치 막대(`DvProgress`): 100%를 넘으면 `brand-700`으로 진하게 바꾸던 것을 없앤다. 진한 막대가 "많을수록 좋다"로 읽혀서다. 넘은 값은 퍼센트 앞 "기준치 초과" 글자로만 알린다(화면 읽기용 `aria-label`에도). DESIGN.md 7.2 고침
 - 시안의 "상한 섭취량 초과" 주황 배지는 넣지 않았다. API에 상한 값이 없고, DESIGN.md 7.3.1이 상한 초과 배지를 쓰지 않기로 했다(상한 2배 초과는 원문 오기 의심이라 "검수 대기"). 넣으려면 백엔드에 상한 1배 초과 판정이 먼저 필요하다
-- 오류 범위: `/search`·`/explore`에서 5xx가 나면 `error.tsx`가 화면 전체를 바꿔 검색창·필터·비교 칸까지 사라졌다. Next 16 `catchError`로 결과 자리만 감싼 `InlineLoadError`(검색 결과, 성분 목록, 목록 안 제품 검색, 비교 칸)를 둔다. `catchError`는 `redirect()`·`notFound()`를 잡지 않고, `retry`가 감싼 부분만 다시 불러온다. 단위 표시(`ResultUnit`)는 보조라 `QuietBoundary`로 실패하면 비운다. 화면 전체가 필요한 실패(성분 사전 등)는 그대로 `error.tsx`
+- 오류 범위: `/search`·`/explore`에서 5xx가 나면 `error.tsx`가 화면 전체를 바꿔 검색창·필터·비교 칸까지 사라졌다. Next 16 `catchError`로 결과 자리만 감싼 `InlineLoadError`(검색 결과, 성분 목록, 목록 안 제품 검색, 비교 칸)를 둔다. `catchError`는 `redirect()`·`notFound()`를 잡지 않는다. `retry`는 페이지를 다시 받아(`router.refresh`) 경계 안을 다시 그리고, 경계 밖 클라이언트 상태는 둔다. 단위 표시(`ResultUnit`)는 보조라 `QuietBoundary`로 실패하면 비운다. 화면 전체가 필요한 실패(성분 사전 등)는 그대로 `error.tsx`
 - `LoadError`에 "다시 시도" 말고 "건강고민으로 찾기"·"성분 비교로 가기"를 둔다(지금 화면으로 가는 링크는 뺀다)
 - 기능성 원문: 한 줄에 붙은 원 번호("…필요②…") 앞에서만 줄을 바꾼다(`breakNumbered`). 글자와 원문의 빈 줄(성분별 묶음)은 그대로
+- PR #39 리뷰(Important 0, Nit 반영): ① `retry` 설명을 실제 동작(페이지 다시 받기 + 경계 안 다시 그리기)으로 고침 ② 단위 표시를 에러 경계 대신 `ResultUnit` 안 try/catch(`unstable_rethrow`)로. 경계에 갇히면 목록 "다시 시도" 뒤에도 빈 칸으로 남았다 ③ 긴 검색어(공백 없음)가 오류 제목에서 넘치지 않게 `break-words` ④ 작은 칸(목록 위 제품 검색, 비교 칸)은 `compact`(한 줄 + 다시 시도, noindex·다른 길 없음). 백엔드가 꺼지면 세 칸이 같이 실패해 큰 상자가 세 번 떴다 ⑤ `breakNumbered`가 "(①)", "①~③"은 나누지 않게 ⑥ DESIGN.md 7.2 aria-label 예시를 코드와 맞춤. 목록 key에 담은 제품·검색어를 넣지 않는 건 그대로(넣으면 담을 때마다 목록을 다시 불러온다, 주석으로 남김)
 - 확인(Playwright, 로컬 검색·성분 목록 API가 500인 상태): `/search?q=비타민` 검색창이 남고 결과 자리에 오류, `/explore?ingredient=647&ids=…` 필터·안내·비교 칸이 남고 목록 자리에만 오류, 상세 1440·390에서 "기준치 초과" 표시와 가로 넘침 없음
 
 ### 2026-12-07 (CSP, `feat/csp`, PR #38)

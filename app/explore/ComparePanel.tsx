@@ -40,7 +40,7 @@ export function ComparePanel({ ids, href }: Props) {
         <Empty>위 목록이나 검색에서 제품을 담아 보세요. 3개까지 나란히 비교할 수 있어요.</Empty>
       ) : (
         // 담은 제품이 바뀌면 이전 표 대신 "불러오는 중"을 보여준다. 5xx는 비교 칸 안에만 오류를 띄운다
-        <InlineLoadError key={ids.join(",")} title="담은 제품을 불러오지 못했어요.">
+        <InlineLoadError key={ids.join(",")} title="담은 제품을 불러오지 못했어요." compact>
           <Suspense fallback={<Empty>불러오는 중…</Empty>}>
             {ids.length === 1 ? <One id={ids[0]} href={href} /> : <Table ids={ids} href={href} />}
           </Suspense>
