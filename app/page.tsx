@@ -41,14 +41,23 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_JSON_LD).replace(/</g, "\\u003c") }}
       />
       <div className="bg-brand-50">
-        {/* 폰에서 40px이면 "궁금하/세요?"처럼 단어 중간에서 끊겨 줄이고, 줄바꿈은 어절 단위(break-keep)로 */}
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center px-6 py-14 text-center sm:py-24">
-          <h1 className="text-[28px] font-extrabold tracking-tight break-keep text-balance text-ink sm:text-[40px]">어떤 영양제가 궁금하세요?</h1>
-          <p className="mt-3 break-keep text-balance text-ink-muted">식약처 공공데이터로 성분과 함량을 한눈에 비교해 드려요</p>
-          <div className="mt-8 w-full max-w-[660px]">
-            <SearchBar size="hero" />
+        {/* PC(lg 이상)는 왼쪽 검색, 오른쪽 비교 맛보기. 폰·태블릿은 가운데 검색만(2026-12-08 사용자) */}
+        <div className="mx-auto max-w-[1200px] px-6 py-14 text-center sm:py-24 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-12 lg:py-16 lg:text-left">
+          <div className="flex min-w-0 flex-col items-center lg:items-start">
+            {/* 폰에서 40px이면 "궁금하/세요?"처럼 단어 중간에서 끊겨 줄이고, 줄바꿈은 어절 단위(break-keep)로 */}
+            <h1 className="text-[28px] font-extrabold tracking-tight break-keep text-balance text-ink sm:text-[40px]">어떤 영양제가 궁금하세요?</h1>
+            <p className="mt-3 break-keep text-balance text-ink-muted">식약처 공공데이터로 성분과 함량을 한눈에 비교해 드려요</p>
+            <div className="mt-8 w-full max-w-[660px] lg:max-w-none">
+              <SearchBar size="hero" />
+            </div>
+            <SearchExamples className="mt-5 justify-center lg:justify-start" />
           </div>
-          <SearchExamples className="mt-5 justify-center" />
+          {/* ponytail: 폰에서도 서버는 맛보기를 그린 뒤 CSS로 숨긴다(캐시된 조회라 가벼움). 무거워지면 클라이언트에서 화면 폭을 보고 부른다 */}
+          <div className="hidden lg:block">
+            <Suspense fallback={<div className="h-72 rounded-card border border-line bg-white shadow-card" />}>
+              <HeroPreview />
+            </Suspense>
+          </div>
         </div>
       </div>
 
@@ -87,6 +96,72 @@ export default function Home() {
       </section>
     </main>
   );
+}
+
+// 첫 화면 비교 맛보기(PC만, DESIGN.md 8.1). 제품 사진은 구매 링크를 수동 등록한 제품에만 있어, 인기 성분 카드와 같은 순서
+// (구매 링크 있는 제품부터)로 받아 사진 있는 제품 3개를 보여 준다. 정렬 기준과 제휴 고지를 칸 안에 밝힌다(2026-12-08 사용자: 사진 3개가 다 있는 성분)
+const PREVIEW = "비타민 D";
+
+async function HeroPreview() {
+  await connection();
+  const data = await loadPreview();
+  if (!data) return null;
+  const { ing, rows, barMax, total } = data;
+  return (
+    <section aria-labelledby="preview-title" className="rounded-card border border-line bg-white p-6 shadow-search">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="preview-title" className="text-lg font-extrabold text-ink">
+          {PREVIEW} 1일 함량 비교
+        </h2>
+        <span className="shrink-0 text-xs text-ink-muted">제품 {total.toLocaleString("ko-KR")}개 중</span>
+      </div>
+      <p className="mt-1 text-xs text-ink-muted">구매 링크가 있는 제품부터 보여 드려요</p>
+      <ul className="mt-4 flex flex-col divide-y divide-line-soft">
+        {rows.map(({ item, values }) => (
+          <li key={item.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+            <FormIcon form={item.form} imageUrl={item.imageUrl} size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <Link href={`/products/${item.id}`} className="truncate text-sm font-bold text-ink hover:text-brand-700 hover:underline">
+                  {item.name}
+                </Link>
+                {/* 긴 제품명 옆에서 배지가 두 줄로 꺾이지 않게 */}
+                <span className="shrink-0 whitespace-nowrap">
+                  <BasisBadge basisCheck={item.basisCheck} explain={false} />
+                </span>
+              </div>
+              <div className="mt-1.5">
+                <AmountCell values={values} ing={ing} barMax={barMax} />
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Link href={`/explore?ingredient=${ing.id}`} className="mt-5 flex h-11 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white hover:bg-brand-800 hover:text-white">
+        {PREVIEW} 제품 전체 비교하기 →
+      </Link>
+      <p className="mt-3 text-[11px] leading-relaxed break-keep text-ink-muted">{AFFILIATE_NOTICE}</p>
+    </section>
+  );
+}
+
+// 맛보기가 실패해도 검색 히어로는 그대로 쓸 수 있게 null(맛보기 칸만 빠짐). 장애를 알 수 있게 서버 로그는 남긴다
+async function loadPreview() {
+  try {
+    const ing = (await getIngredients()).find((i) => i.name === PREVIEW);
+    if (!ing) return null;
+    const res = await getExplore(`ingredient=${ing.id}&size=10&onSale=true`);
+    if ("error" in res) return null;
+    // 사진 있는 제품이 3개보다 적으면 사진 없는 제품도 섞는다
+    const withPhoto = res.data.items.filter((i) => i.imageUrl);
+    const items = (withPhoto.length >= TOP ? withPhoto : res.data.items).slice(0, TOP);
+    if (items.length === 0) return null;
+    const rows = items.map((item) => ({ item, values: item.amounts.find((a) => a.ingredientId === ing.id)?.values ?? [] }));
+    return { ing, rows, barMax: barMaxOf(rows.map((r) => r.values), ing), total: res.data.totalCount };
+  } catch (e) {
+    console.error("메인 비교 맛보기를 불러오지 못했습니다", e);
+    return null;
+  }
 }
 
 async function PopularCards() {
