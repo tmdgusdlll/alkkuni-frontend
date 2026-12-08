@@ -124,11 +124,12 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 작업 로그
 
-### 2026-12-08 (모션, `feat/motion`)
+### 2026-12-08 (모션, `feat/motion`, PR #41)
 - 사용자: 화면이 밋밋하다. 모션을 넣을 곳을 찾아(`find-animation-opportunities`) 6곳을 시안으로 만들고 Playwright 전후 영상으로 비교함
 - 반영: 탐색 "필터 더 보기" 펼치기·접기(`details.fold`, `::details-content` 높이·투명도 200ms), 로그아웃 확인 창(`dialog.pop`, 0.96배→1배·뒤 배경 200ms). CSS만 쓰고 라이브러리는 넣지 않음. 지원하지 않는 브라우저는 모션 없이 그대로
 - 넣지 않음: 버튼 누름(0.97배), 서랍 하트 튀기, 토스트 사라짐, 비교 칸·서랍 목록 전환(ViewTransition). 0.25배속 영상에서도 사용자가 차이를 못 느낌(사용자). 막대 차오르기·숫자 세기·검색 결과 순차 등장은 읽기를 방해해 처음부터 제외. 규칙은 `DESIGN.md` 4.1
 - 검증: 로컬 Chrome에서 펼침 60ms 시점 투명도 0.88, 확인 창 50ms 시점 0.60·0.98배로 전환 중이고 끝나면 1, Esc로 닫힘. 린트·빌드 통과. iPhone Safari(`::details-content` 지원)는 기기 확인 필요
+- PR #41 리뷰: Firefox는 `overlay` 전환이 없어 확인 창이 닫히는 200ms 동안 맨 위 층에서 빠져 엉뚱한 자리에 보였다 → `@supports (overlay: auto)` 안에서만 모션. 펼친 필터의 `overflow: clip`이 폰에서 포커스 테두리를 잘랐다 → 안쪽 여유 4px와 바깥 여백 -4px(자리는 그대로). `interpolate-size`를 `:root`에서 `details.fold`로 좁힘. Safari는 `interpolate-size`가 없어 높이는 바로 바뀌고 투명도만 전환(문서에 적음)
 
 ### 2026-12-08 (문구·모바일 다듬기, `fix/ui-copy-mobile`, PR #40)
 - 디자인 평가(`/impeccable critique`) P2·P3 중 바로 고칠 수 있는 것. 사용자가 Playwright 전후 시안을 보고 정함. 홈 "준비 중" 칸은 출시 전이라 그대로(사용자)

@@ -93,16 +93,18 @@
 }
 
 /* ── 모션 (DESIGN.md 4.1) ─────────────────────── */
-/* height: auto까지 전환할 수 있게 한다(필터 펼치기) */
-:root {
+/* 접는 영역(<details class="fold">). height: auto까지 전환하려면 interpolate-size가 필요하다(Chromium만, 나머지는 투명도만).
+   ::details-content를 지원하지 않는 브라우저는 그냥 펼쳐진다 */
+details.fold {
   interpolate-size: allow-keywords;
 }
-
-/* 접는 영역(<details class="fold">). 지원하지 않는 브라우저는 그냥 펼쳐진다 */
 details.fold::details-content {
   height: 0;
   opacity: 0;
   overflow: clip;
+  /* 펼치는 동안 자르는 overflow가 키보드 포커스 테두리(2px)까지 자르지 않게 안쪽 여유를 두고, 그만큼 바깥 여백으로 되돌려 자리는 그대로 */
+  padding: 4px;
+  margin: -4px;
   transition:
     height 200ms cubic-bezier(0.23, 1, 0.32, 1),
     opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -113,31 +115,34 @@ details.fold[open]::details-content {
   opacity: 1;
 }
 
-/* 확인 창(<dialog class="pop">): 0.96배에서 커지며 나타나고, 닫을 때 같은 길로 사라진다 */
-dialog.pop,
-dialog.pop::backdrop {
-  opacity: 0;
-  transition:
-    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    scale 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
-}
-dialog.pop {
-  scale: 0.96;
-}
-dialog.pop[open],
-dialog.pop[open]::backdrop {
-  opacity: 1;
-  scale: 1;
-}
-@starting-style {
+/* 확인 창(<dialog class="pop">): 0.96배에서 커지며 나타나고, 닫을 때 같은 길로 사라진다.
+   overlay를 전환할 수 없는 브라우저(Firefox 등)는 닫히는 동안 맨 위 층에서 빠져 엉뚱한 자리에 보여 모션을 아예 켜지 않는다 */
+@supports (overlay: auto) {
+  dialog.pop,
+  dialog.pop::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      scale 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+  dialog.pop {
+    scale: 0.96;
+  }
   dialog.pop[open],
   dialog.pop[open]::backdrop {
-    opacity: 0;
+    opacity: 1;
+    scale: 1;
   }
-  dialog.pop[open] {
-    scale: 0.96;
+  @starting-style {
+    dialog.pop[open],
+    dialog.pop[open]::backdrop {
+      opacity: 0;
+    }
+    dialog.pop[open] {
+      scale: 0.96;
+    }
   }
 }
 
