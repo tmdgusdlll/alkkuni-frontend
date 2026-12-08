@@ -14,7 +14,7 @@ import { displayUnitOf, isMicro, microToMg, productMeta } from "@/lib/format";
 import type { BrandItem, CategoryItem, ErrorBody, IngredientItem, ProductExploreResponse } from "@/types/api";
 
 export const metadata: Metadata = {
-  title: "성분별 제품 목록",
+  title: "성분 비교",
   description: "성분을 골라 영양제의 1일 함량을 나란히 비교해요",
 };
 
@@ -127,7 +127,7 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
   // 목록 조건만의 key. 담은 제품(ids)·검색어만 바뀌면 목록·필터에 "불러오는 중"을 다시 띄우지 않는다(API는 getExplore 캐시)
   const listKey = String(toQuery(params));
   // 최신 신고순은 판매 추정을 보지 않는다(Guide와 같은 기준)
-  const order = params.sort === "latest" ? "최신 신고순으로" : "판매 중으로 보이는 제품부터, 1일 함량 순서로";
+  const order = params.sort === "latest" ? "최신 신고순으로" : "최근 생산 실적이 있는 제품부터, 1일 함량 순서로";
 
   return (
     <>
@@ -136,9 +136,9 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
           홈
         </Link>
         <span aria-hidden="true"> › </span>
-        <span aria-current="page">성분별 제품 목록</span>
+        <span aria-current="page">성분 비교</span>
       </nav>
-      <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink">성분별 제품 목록</h1>
+      <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink">성분 비교</h1>
       <p className="mt-1 text-ink-muted">
         {!categoryLabel
           ? `고른 성분이 모두 든 제품을 ${order} 보여줘요.`

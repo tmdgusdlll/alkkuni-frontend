@@ -8,7 +8,7 @@ import { DrawerButton } from "@/components/DrawerButton";
 import { DvProgress } from "@/components/DvProgress";
 import { FormIcon } from "@/components/FormIcon";
 import { api } from "@/lib/api";
-import { breakNumbered, displayAmount, formatAmount, formatDate } from "@/lib/format";
+import { breakNumbered, companyName, displayAmount, formatAmount, formatDate } from "@/lib/format";
 import type { DetailIngredient, DetailRecall, ProductDetailResponse, PurchaseLink } from "@/types/api";
 
 // 탭 제목과 본문이 같은 요청 안에서 한 번만 부르게 묶는다(api()가 timeout signal을 넘겨 fetch 자동 중복 제거를 믿지 않음).
@@ -24,7 +24,7 @@ export async function generateMetadata(props: PageProps<"/products/[id]">): Prom
   const { id, name, manufacturer, ingredients } = res.data;
   // 검색 결과 문구: "제조사 · 성분 3개 함량을 …". 같은 성분 행이 여러 개일 수 있어 이름은 한 번씩만
   const top = [...new Set(ingredients.map((i) => i.name))].slice(0, 3).join(", ");
-  const description = [manufacturer, top && `${top} 함량을 식약처 공공데이터로 확인해요`].filter(Boolean).join(" · ");
+  const description = [manufacturer && companyName(manufacturer), top && `${top} 함량을 식약처 공공데이터로 확인해요`].filter(Boolean).join(" · ");
   // ?ref= 같은 쿼리나 /products/014처럼 같은 제품을 가리키는 다른 주소가 따로 색인되지 않게 한다
   return { title: name, ...(description && { description }), alternates: { canonical: `/products/${id}` } };
 }
@@ -57,101 +57,128 @@ async function ProductContent({ params }: { params: PageProps<"/products/[id]">[
 
   return (
     <>
-      <nav aria-label="현재 위치" className="text-sm text-ink-muted">
-        <Link href="/" className="hover:text-ink">
+      {/* 다른 화면처럼 지금 화면 이름(제품명)을 둔다. 긴 이름은 한 줄에서 자른다 */}
+      <nav aria-label="현재 위치" className="flex min-w-0 text-sm text-ink-muted">
+        <Link href="/" className="shrink-0 hover:text-ink">
           홈
         </Link>
-        <span aria-hidden="true"> › </span>
-        <span aria-current="page">제품 상세</span>
+        <span aria-hidden="true" className="shrink-0 px-1">
+          ›
+        </span>
+        <span aria-current="page" className="truncate">
+          {p.name}
+        </span>
       </nav>
 
-      <div className="mt-4 grid items-start gap-8 lg:grid-cols-[360px_1fr]">
+      {/* 좁은 화면(한 열)에서는 성분표를 제품명 바로 아래로 올린다(2026-12-08). 두 열 묶음을 contents로 풀고 order로 줄 세운다:
+          제품 머리(0) → 성분표(1) → 제품 정보·버튼(2) → 기능성·주의사항·회수(3). 넓은 화면은 왼쪽 요약 / 오른쪽 성분표 그대로 */}
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[360px_1fr] lg:gap-8">
         {/* 왼쪽: 제품 요약 */}
-        <section className="lg:sticky lg:top-8">
-          <div className="relative flex aspect-[4/3] items-center justify-center rounded-hero bg-brand-50">
-            <FormIcon form={p.form} imageUrl={p.imageUrl} size={p.imageUrl ? 240 : 160} />
-            {!p.imageUrl && (
-              <span className="absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-xs text-ink-muted">
-                이미지 준비 중
-              </span>
+        <section className="max-lg:contents lg:sticky lg:top-8">
+          <div>
+            {/* 사진이 없으면 제형 아이콘뿐이라 좁은 화면에서는 낮게 둔다. 사진은 어디서나 4:3 그대로 */}
+            <div
+              className={`relative flex items-center justify-center rounded-hero bg-brand-50 ${
+                p.imageUrl ? "aspect-[4/3]" : "h-28 lg:aspect-[4/3] lg:h-auto"
+              }`}
+            >
+              {p.imageUrl ? (
+                <FormIcon form={p.form} imageUrl={p.imageUrl} size={240} />
+              ) : (
+                <>
+                  <span className="lg:hidden">
+                    <FormIcon form={p.form} size={64} />
+                  </span>
+                  <span className="max-lg:hidden">
+                    <FormIcon form={p.form} size={160} />
+                  </span>
+                  <span className="absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-xs text-ink-muted">이미지 준비 중</span>
+                </>
+              )}
+            </div>
+            {/* 브랜드는 제품명 바로 위, 제조사는 아래(DESIGN.md 9). 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 떼어 둔다 */}
+            <div className="mt-5">
+              <BrandLabel brand={p.brand} name={p.name} />
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight break-keep text-ink">{p.name}</h1>
+            {p.manufacturer && <p className="mt-1 text-sm text-ink-muted">제조사 {companyName(p.manufacturer)}</p>}
+            {(p.recalls.length > 0 || needsReview || p.exportOnly) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {p.recalls.length > 0 && (
+                  <a
+                    href="#recalls"
+                    className="inline-flex items-center gap-1 rounded-full bg-recall-bg px-2.5 py-1 text-xs font-bold text-recall-fg"
+                  >
+                    회수 이력 있음
+                  </a>
+                )}
+                {needsReview && <ReviewBadge />}
+                {p.exportOnly && <ExportBadge />}
+              </div>
             )}
           </div>
-          {/* 브랜드는 제품명 바로 위, 제조사는 아래(DESIGN.md 9). 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 떼어 둔다 */}
-          <div className="mt-5">
-            <BrandLabel brand={p.brand} name={p.name} />
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight break-keep text-ink">{p.name}</h1>
-          {p.manufacturer && <p className="mt-1 text-sm text-ink-muted">제조사 {p.manufacturer}</p>}
-          {(p.recalls.length > 0 || needsReview || p.exportOnly) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {p.recalls.length > 0 && (
-                <a
-                  href="#recalls"
-                  className="inline-flex items-center gap-1 rounded-full bg-recall-bg px-2.5 py-1 text-xs font-bold text-recall-fg"
-                >
-                  회수 이력 있음
-                </a>
-              )}
-              {needsReview && <ReviewBadge />}
-              {p.exportOnly && <ExportBadge />}
-            </div>
-          )}
-          <dl className="mt-5 grid grid-cols-2 gap-2">
-            <InfoTile label="제형" value={p.form} />
-            <InfoTile label="신고일" value={p.reportedOn && formatDate(p.reportedOn)} />
-            <InfoTile label="섭취 방법" value={p.intakeMethod} wide />
-            <InfoTile label="신고번호" value={p.reportNo} wide />
-          </dl>
-          {/* 상세에는 담은 목록이 없어 이 제품을 담은 채로 비교 화면을 연다(DESIGN.md 8.4).
+          <div className="max-lg:order-2 lg:mt-5">
+            <dl className="grid grid-cols-2 gap-2">
+              <InfoTile label="제형" value={p.form} />
+              <InfoTile label="신고일" value={p.reportedOn && formatDate(p.reportedOn)} />
+              <InfoTile label="섭취 방법" value={p.intakeMethod} wide />
+              <InfoTile label="신고번호" value={p.reportNo} wide />
+            </dl>
+            {/* 상세에는 담은 목록이 없어 이 제품을 담은 채로 비교 화면을 연다(DESIGN.md 8.4).
               #compare는 쓰지 않는다. /explore가 스트리밍이라 이동 때 비교 칸이 아직 없어 해시 스크롤이 안 된다 */}
-          <div className="mt-5 flex gap-2">
-            <Link
-              href={`/explore?ids=${p.id}`}
-              className="flex h-12 flex-1 items-center justify-center rounded-full bg-brand-700 font-bold text-white hover:bg-brand-800 hover:text-white"
-            >
-              비교하러 가기
-            </Link>
-            <DrawerButton productId={p.id} />
+            <div className="mt-5 flex gap-2">
+              <Link
+                href={`/explore?ids=${p.id}`}
+                className="flex h-12 flex-1 items-center justify-center rounded-full bg-brand-700 font-bold text-white hover:bg-brand-800 hover:text-white"
+              >
+                다른 제품과 비교하기
+              </Link>
+              <DrawerButton productId={p.id} />
+            </div>
+            {p.purchaseLink && <PurchaseButton link={p.purchaseLink} />}
           </div>
-          {p.purchaseLink && <PurchaseButton link={p.purchaseLink} />}
         </section>
 
         {/* 오른쪽: 성분표 → 기능성 → 주의사항 → 회수 이력 */}
-        <div className="flex min-w-0 flex-col gap-6">
-          <IngredientTable ingredients={p.ingredients} basisCheck={p.basisCheck} needsReview={needsReview} />
-          {p.functionality && (
-            <section className="rounded-panel bg-surface p-6">
-              <h2 className="text-lg font-extrabold text-ink">식약처 인정 기능성</h2>
-              <p className="mt-1 text-sm text-ink-muted">제품에 표시된 기능성 문구를 그대로 옮겼어요.</p>
-              {/* 문구로 나눈 기능성. 같은 기능성이 적힌 제품 목록으로 간다 */}
-              {p.categories.length > 0 && (
-                <ul aria-label="같은 기능성 제품 보기" className="mt-3 flex flex-wrap gap-1.5">
-                  {p.categories.map((c) => (
-                    <li key={c.code}>
-                      <Link
-                        href={`/explore?category=${c.code}`}
-                        className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-sm text-ink-soft hover:border-brand-500 hover:text-brand-700"
-                      >
-                        {c.label} 제품 보기
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {/* 원문의 줄바꿈·번호를 그대로 둔다(성분별 구조가 제품마다 달라 나누지 않음).
-                  글자는 바꾸지 않고, 한 줄에 붙은 ①② 앞에서만 줄을 바꾼다(lib/format.ts) */}
-              <p className="mt-4 whitespace-pre-line rounded-card bg-white p-4 text-[15px] leading-relaxed text-ink-soft">
-                {breakNumbered(p.functionality)}
-              </p>
-            </section>
-          )}
-          {p.precautions && (
-            <section className="rounded-panel bg-warn-surface p-6">
-              <h2 className="text-lg font-extrabold text-warn-fg">섭취 시 주의사항</h2>
-              <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{p.precautions}</p>
-            </section>
-          )}
-          {p.recalls.length > 0 && <Recalls recalls={p.recalls} />}
+        <div className="max-lg:contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          <div className="max-lg:order-1">
+            <IngredientTable ingredients={p.ingredients} basisCheck={p.basisCheck} needsReview={needsReview} />
+          </div>
+          <div className="flex flex-col gap-6 empty:hidden max-lg:order-3">
+            {p.functionality && (
+              <section className="rounded-panel bg-surface p-6">
+                <h2 className="text-lg font-extrabold text-ink">식약처 인정 기능성</h2>
+                <p className="mt-1 text-sm text-ink-muted">제품에 표시된 기능성 문구를 그대로 옮겼어요.</p>
+                {/* 문구로 나눈 기능성. 같은 기능성이 적힌 제품 목록으로 간다 */}
+                {p.categories.length > 0 && (
+                  <ul aria-label="같은 기능성 제품 보기" className="mt-3 flex flex-wrap gap-1.5">
+                    {p.categories.map((c) => (
+                      <li key={c.code}>
+                        <Link
+                          href={`/explore?category=${c.code}`}
+                          className="inline-flex h-8 items-center rounded-full border border-line bg-white px-3 text-sm text-ink-soft hover:border-brand-500 hover:text-brand-700"
+                        >
+                          {c.label} 제품 보기
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {/* 원문의 줄바꿈·번호를 그대로 둔다(성분별 구조가 제품마다 달라 나누지 않음).
+                    글자는 바꾸지 않고, 한 줄에 붙은 ①② 앞에서만 줄을 바꾼다(lib/format.ts) */}
+                <p className="mt-4 whitespace-pre-line rounded-card bg-white p-4 text-[15px] leading-relaxed text-ink-soft">
+                  {breakNumbered(p.functionality)}
+                </p>
+              </section>
+            )}
+            {p.precautions && (
+              <section className="rounded-panel bg-warn-surface p-6">
+                <h2 className="text-lg font-extrabold text-warn-fg">섭취 시 주의사항</h2>
+                <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{p.precautions}</p>
+              </section>
+            )}
+            {p.recalls.length > 0 && <Recalls recalls={p.recalls} />}
+          </div>
         </div>
       </div>
     </>
