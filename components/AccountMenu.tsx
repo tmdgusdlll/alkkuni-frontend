@@ -140,7 +140,7 @@ function Account({ me, onLogout }: { me: Me | null | undefined; onLogout: (messa
       <dialog
         ref={confirmRef}
         aria-labelledby="logout-title"
-        className="m-auto w-[min(20rem,calc(100%-3rem))] rounded-2xl bg-white p-6 text-ink shadow-xl backdrop:bg-ink/40"
+        className="pop m-auto w-[min(20rem,calc(100%-3rem))] rounded-2xl bg-white p-6 text-ink shadow-xl backdrop:bg-ink/40"
       >
         <p id="logout-title" className="text-lg font-bold">
           로그아웃할까요?
