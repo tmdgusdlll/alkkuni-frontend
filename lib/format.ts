@@ -29,15 +29,20 @@ export function formatDate(iso: string) {
   return iso.replaceAll("-", ".");
 }
 
-// 제품 부가정보 한 줄: "제조사 OO · 정 · 2026.10.23 신고". 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 "제조사"를 붙인다(DESIGN.md 9)
 // 제조사 법인 표기를 "(주)"로 맞춘다(2026-12-08 사용자). 원문은 "주식회사 OO"·"(주)OO"·"㈜OO"·"OO 주식회사"가 섞여 있다.
-// 앞에 붙은 건 "(주)OO", 뒤에 붙은 건 "OO(주)". 유한회사 등 다른 법인 표기는 그대로 둔다
+// 앞에 붙은 건 "(주)OO", 뒤에 붙은 건 "OO(주)". "농업회사법인" 같은 앞말은 남긴다("농업회사법인 (주)OO").
+// 앞뒤 둘 다 있으면 앞만 남긴다. 유한회사 등 다른 법인 표기는 그대로 둔다
+const CORP = "(?:주식회사|[(（]\\s*주\\s*[)）]|㈜)";
+const CORP_HEAD = new RegExp(`^((?:농업회사법인|영농조합법인)\\s*)?${CORP}\\s*`, "u");
+const CORP_TAIL = new RegExp(`\\s*${CORP}$`, "u");
 export function companyName(name: string) {
-  return name
-    .trim()
-    .replace(/^(?:주식회사|\(\s*주\s*\)|㈜)\s*/u, "(주)")
-    .replace(/\s*(?:주식회사|\(\s*주\s*\)|㈜)$/u, "(주)");
+  const s = name.trim();
+  // 앞에 있으면 뒤의 법인 표기는 지운다("(주)OO (주)" → "(주)OO")
+  if (CORP_HEAD.test(s)) return s.replace(CORP_HEAD, (_, pre: string | undefined) => `${pre ?? ""}(주)`).replace(CORP_TAIL, "");
+  return s.replace(CORP_TAIL, "(주)");
 }
+
+// 제품 부가정보 한 줄: "제조사 OO · 정 · 2026.10.23 신고". 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 "제조사"를 붙인다(DESIGN.md 9)
 
 export function productMeta(p: { manufacturer: string | null; form: string | null; reportedOn?: string | null }) {
   return [p.manufacturer && `제조사 ${companyName(p.manufacturer)}`, p.form, p.reportedOn && `${formatDate(p.reportedOn)} 신고`]

@@ -164,7 +164,7 @@ function ProductHead({ p, index, remove }: { p: CompareProduct; index: number; r
       <div className="mt-2">
         <BrandLabel brand={p.brand} name={p.name} />
       </div>
-      <Link href={`/products/${p.id}`} className="block font-bold break-keep text-ink hover:text-brand-700 hover:underline">
+      <Link href={`/products/${p.id}`} className="block font-bold break-words break-keep text-ink hover:text-brand-700 hover:underline">
         {p.name}
       </Link>
       <p className="mt-0.5 text-xs text-ink-muted">
