@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AmountCell, barMaxOf } from "@/components/AmountCell";
 import { BasisBadge, BrandLabel, ExportBadge, OtherUnitBadge, ReviewBadge } from "@/components/badges";
 import { FormIcon } from "@/components/FormIcon";
+import { InlineLoadError, QuietBoundary } from "@/components/LoadError";
 import { Pagination } from "@/components/Pagination";
 import { ComparePanel } from "./ComparePanel";
 import { getBrands, getCategories, getExplore, getIngredients, getSearch } from "@/lib/queries";
@@ -173,10 +174,13 @@ async function ExploreContent({ searchParams }: { searchParams: PageProps<"/expl
           <div className="mt-8 flex flex-wrap items-start gap-8">
             <section className="min-w-0 flex-[999_1_560px]">
               <ProductSearch params={params} />
-              {/* key가 바뀌면 새 경계라 조건·정렬·페이지가 바뀔 때 이전 결과 대신 "불러오는 중"을 보여준다 */}
-              <Suspense key={listKey} fallback={<Loading />}>
-                <Results params={params} byId={byId} />
-              </Suspense>
+              {/* 5xx는 목록 자리에만 오류를 띄운다. 필터·비교 칸은 남는다.
+                  key가 바뀌면 새 경계라 조건·정렬·페이지가 바뀔 때 이전 결과 대신 "불러오는 중"을 보여준다 */}
+              <InlineLoadError key={listKey} title="제품 목록을 불러오지 못했어요.">
+                <Suspense fallback={<Loading />}>
+                  <Results params={params} byId={byId} />
+                </Suspense>
+              </InlineLoadError>
             </section>
             <Guide params={params} />
           </div>
@@ -421,9 +425,12 @@ function Filters({
                 {unit ? (
                   <span className="text-sm text-ink-muted">{unit}</span>
                 ) : (
-                  <Suspense fallback={null}>
-                    <ResultUnit params={params} byId={byId} baseId={base.id} />
-                  </Suspense>
+                  // 단위 표시는 보조라 실패하면 비운다(목록 오류는 결과 자리에서 알린다)
+                  <QuietBoundary>
+                    <Suspense fallback={null}>
+                      <ResultUnit params={params} byId={byId} baseId={base.id} />
+                    </Suspense>
+                  </QuietBoundary>
                 )}
               </FilterRow>
 
@@ -648,9 +655,11 @@ function ProductSearch({ params }: { params: Params }) {
         </button>
       </form>
       {params.q && (
-        <Suspense key={params.q} fallback={<p className="mt-3 text-sm text-ink-muted">찾는 중…</p>}>
-          <ProductSearchResults params={params} />
-        </Suspense>
+        <InlineLoadError key={params.q} title={`‘${params.q}’ 검색 결과를 불러오지 못했어요.`}>
+          <Suspense fallback={<p className="mt-3 text-sm text-ink-muted">찾는 중…</p>}>
+            <ProductSearchResults params={params} />
+          </Suspense>
+        </InlineLoadError>
       )}
     </div>
   );
@@ -724,7 +733,7 @@ function AddButton({ params, id }: { params: Params; id: number }) {
   );
 }
 
-// 4xx는 백엔드 문구를 그대로(ErrorCode.message는 사용자에게 보여도 되는 문장만). 5xx는 api()가 던져 error.tsx로
+// 4xx는 백엔드 문구를 그대로(ErrorCode.message는 사용자에게 보여도 되는 문장만). 5xx는 api()가 던져 목록 자리의 InlineLoadError로
 function ExploreError({ params, error }: { params: Params; error: ErrorBody }) {
   return (
     <div role="alert" className="mt-10 text-center text-ink-muted">

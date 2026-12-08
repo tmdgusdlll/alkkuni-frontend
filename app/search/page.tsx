@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BasisBadge, ExportBadge, ReviewBadge } from "@/components/badges";
 import { FormIcon } from "@/components/FormIcon";
+import { InlineLoadError } from "@/components/LoadError";
 import { Pagination } from "@/components/Pagination";
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { SearchBar, SearchExamples } from "@/components/SearchBar";
@@ -58,10 +59,13 @@ async function SearchContent({ searchParams }: { searchParams: PageProps<"/searc
   return (
     <>
       <SearchBar defaultValue={params.q} />
-      {/* key가 바뀌면 새 경계라 정렬·페이지 이동 때도 이전 결과 대신 "불러오는 중"을 보여준다 */}
-      <Suspense key={String(query)} fallback={<p className="mt-10 text-center text-ink-muted">불러오는 중…</p>}>
-        <SearchResults params={params} query={query} />
-      </Suspense>
+      {/* 5xx·백엔드 꺼짐은 결과 자리에만 오류를 띄운다. 검색창이 남아 검색어를 고칠 수 있다.
+          key가 바뀌면 새 경계라 정렬·페이지 이동 때도 이전 결과 대신 "불러오는 중"을 보여준다 */}
+      <InlineLoadError key={String(query)} title={`‘${params.q}’ 검색 결과를 불러오지 못했어요.`}>
+        <Suspense fallback={<p className="mt-10 text-center text-ink-muted">불러오는 중…</p>}>
+          <SearchResults params={params} query={query} />
+        </Suspense>
+      </InlineLoadError>
     </>
   );
 }
