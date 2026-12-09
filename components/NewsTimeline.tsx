@@ -12,10 +12,12 @@ const key = (s: string) => s.replace(/\s+/gu, "").toUpperCase();
 
 // /news 검색(제품명·제조사)과 등급 거르기(2026-12-09 사용자). 받은 한 페이지 안에서만 거른다.
 // ponytail: 화면 안 거르기라 한 페이지(50건)를 넘는 소식은 못 찾는다. 소식이 50건을 넘으면 백엔드 검색 조건으로 옮긴다
-export function NewsTimeline({ items }: { items: NewsItem[] }) {
+export function NewsTimeline({ items, totalCount }: { items: NewsItem[]; totalCount: number }) {
   const [q, setQ] = useState("");
   const [onlySevere, setOnlySevere] = useState(false);
   const severeCount = items.filter((n) => isSevere(n.grade)).length;
+  // 소식이 한 페이지(50건, 백엔드 상한)를 넘으면 검색·등급 숫자는 이 페이지 기준이라 밝힌다
+  const partial = totalCount > items.length;
   const word = key(q);
   // 제조사는 카드에 보이는 이름("(주)OO")과 원문("주식회사 OO") 둘 다로 찾는다
   const matches = (n: NewsItem) =>
@@ -36,11 +38,12 @@ export function NewsTimeline({ items }: { items: NewsItem[] }) {
           />
         </label>
         <Chip pressed={!onlySevere} onClick={() => setOnlySevere(false)}>
-          전체 {items.length}
+          전체 {totalCount}
         </Chip>
         <Chip pressed={onlySevere} onClick={() => setOnlySevere(true)}>
           1·2등급 {severeCount}
         </Chip>
+        {partial && <span className="text-xs text-ink-muted">검색·등급은 이 페이지 {items.length}건 안에서만 찾아요</span>}
       </div>
       {shown.length === 0 ? <p className="mt-10 text-center text-ink-muted">찾는 소식이 없어요.</p> : <Timeline items={shown} />}
     </>

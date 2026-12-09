@@ -66,7 +66,7 @@ async function NewsPageList({ page }: { page: number }) {
 
   return (
     <>
-      <NewsTimeline items={items} />
+      <NewsTimeline items={items} totalCount={totalCount} />
       <Pagination page={page} lastPage={lastPage} href={(p) => (p > 0 ? `/news?page=${p}` : "/news")} />
     </>
   );

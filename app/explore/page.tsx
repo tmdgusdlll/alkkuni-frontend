@@ -10,7 +10,7 @@ import { Pagination } from "@/components/Pagination";
 import { ComparePanel } from "./ComparePanel";
 import { getBrands, getCategories, getExplore, getIngredients, getSearch } from "@/lib/queries";
 import { materialsOf } from "@/lib/concerns";
-import { displayUnitOf, isMicro, microToMg, productMeta } from "@/lib/format";
+import { displayUnitOf, isEok, isMicro, productMeta, shiftExp } from "@/lib/format";
 import type { BrandItem, CategoryItem, ErrorBody, IngredientItem, ProductExploreResponse } from "@/types/api";
 
 export const metadata: Metadata = {
@@ -95,13 +95,14 @@ function searchProducts(q: string) {
 function exploreQuery(p: Params, byId: Map<number, IngredientItem>) {
   const q = toQuery(p);
   q.set("size", String(PAGE_SIZE));
-  // 함량 범위는 화면 단위(μg)로 받아 주소에도 그대로 두고, API에는 저장 단위(mg)로 넘긴다
+  // 함량 범위는 화면 단위(μg, 억 CFU)로 받아 주소에도 그대로 두고, API에는 저장 단위(mg, CFU)로 넘긴다
   const baseId = baseOf(p);
   const base = baseId === undefined ? undefined : byId.get(baseId);
-  if (base && isMicro(rangeUnitOf(base), base.displayUnit)) {
+  const by = !base ? 0 : isMicro(rangeUnitOf(base), base.displayUnit) ? -3 : isEok(rangeUnitOf(base)) ? 8 : 0;
+  if (by !== 0) {
     for (const key of ["min", "max"]) {
       const v = q.get(key);
-      if (v) q.set(key, microToMg(v));
+      if (v) q.set(key, shiftExp(v, by));
     }
   }
   return String(q);
@@ -278,8 +279,9 @@ function Filters({
   // 기준 성분. 기능성만 골랐으면 없고, 함량 범위·기준 충족을 두지 않는다(백엔드가 거절)
   const baseId = baseOf(params);
   const base = baseId === undefined ? undefined : byId.get(baseId);
-  // 함량 범위 단위(화면 단위). 비타민 D는 μg으로 입력받고 API에만 mg으로 넘긴다(exploreQuery)
-  const unit = base && displayUnitOf(rangeUnitOf(base), base.displayUnit);
+  // 함량 범위 단위(화면 단위). 비타민 D는 μg, 유산균은 억 CFU로 입력받고 API에만 저장 단위로 넘긴다(exploreQuery)
+  const rangeUnit = base && displayUnitOf(rangeUnitOf(base), base.displayUnit);
+  const unit = isEok(rangeUnit) ? `억 ${rangeUnit}` : rangeUnit;
   const used = new Set([...params.ingredients, ...params.exclude]);
   const rest = dict.filter((i) => !used.has(i.id));
   const noReference = params.ingredients.map((id) => byId.get(id)!).filter((i) => i.referenceAmount === null);

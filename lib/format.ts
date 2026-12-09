@@ -1,8 +1,9 @@
 // 함량 숫자. 백엔드가 μg을 mg으로 바꿔 주므로(0.4μg → 0.0004) 기본값(소수 3자리)이면 0으로 뭉개진다.
-// 유산균 CFU는 1억 이상이면 포장 표기처럼 억 단위로 줄인다(450,000,000,000 → "4,500억", 2026-12-09 사용자).
-// ponytail: 1조 이상은 "10,000억"으로 나온다. 그런 값이 생기면 "조"를 붙인다
+// 유산균 CFU는 포장 표기처럼 억 단위로 줄인다(450,000,000,000 → "4,500억", 5천만 → "0.5억", 2026-12-09 사용자).
+// 한 표 안에서 형식이 섞이지 않게 100만 이상은 모두 억으로, 소수 둘째 자리까지(1.04억과 1억이 구분됨). 함량 범위 입력도 억 단위다(isEok)
+// ponytail: 1조 이상은 "10,000억", 100만 미만은 원래 개수로 나온다. 운영 데이터는 100억~4,500억이라 그대로 둔다
 export function formatAmount(n: number, unit?: string | null) {
-  if (unit?.startsWith("CFU") && n >= 1e8) return `${(n / 1e8).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}억`;
+  if (isEok(unit) && n >= 1e6) return `${(n / 1e8).toLocaleString("ko-KR", { maximumFractionDigits: 2 })}억`;
   return n.toLocaleString("ko-KR", { maximumFractionDigits: 6 });
 }
 
@@ -21,10 +22,16 @@ export function displayUnitOf(unit: string | null, displayUnit: string | null) {
   return unit !== null && isMicro(unit, displayUnit) ? `μg${unit.slice(2)}` : unit;
 }
 
-// 표시 단위(μg)로 받은 함량 범위 → API 값(mg). 소수 계산으로 값이 바뀌지 않게 지수만 옮긴다("400" → "400e-3", 백엔드 BigDecimal이 그대로 읽음)
-export function microToMg(s: string) {
+// 억 단위로 보여 주는 단위(유산균 CFU)
+export function isEok(unit: string | null | undefined) {
+  return !!unit?.startsWith("CFU");
+}
+
+// 화면 단위로 받은 함량 범위 → API 값. 소수 계산으로 값이 바뀌지 않게 지수만 옮긴다(백엔드 BigDecimal이 그대로 읽음).
+// μg → mg은 -3("400" → "400e-3"), 억 CFU → CFU는 8("100" → "100e8")
+export function shiftExp(s: string, by: number) {
   const [mantissa, exp = "0"] = s.split(/e/iu);
-  return `${mantissa}e${Number(exp) - 3}`;
+  return `${mantissa}e${Number(exp) + by}`;
 }
 
 // "2024-03-05" → "2024.03.05"
