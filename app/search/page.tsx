@@ -206,7 +206,7 @@ function CardAmount({ item, displayUnit }: { item: ProductSearchItem; displayUni
   const shown = displayAmount(item.dailyAmount, item.dailyUnit, displayUnit);
   return (
     <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
-      <b className="tabular-nums text-lg font-extrabold text-ink sm:text-xl">
+      <b className="tabular-nums text-[22px] font-extrabold text-ink">
         {shown.value}
         <small className="ml-0.5 text-xs font-medium text-ink-muted">{shown.unit}</small>
       </b>
