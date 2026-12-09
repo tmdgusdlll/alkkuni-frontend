@@ -105,7 +105,17 @@ const PREVIEW = "비타민 D";
 async function HeroPreview() {
   await connection();
   const data = await loadPreview();
-  if (!data) return null;
+  // 실패해도 오른쪽 칸을 비워 두지 않는다(PC 그리드가 두 칸이라 검색만 왼쪽으로 쏠림). 탐색 화면으로 가는 칸만 남긴다
+  if (!data)
+    return (
+      <section className="rounded-card border border-line bg-white p-6 shadow-search">
+        <h2 className="text-lg font-extrabold text-ink">성분별 1일 함량 비교</h2>
+        <p className="mt-1 text-sm break-keep text-ink-muted">성분을 고르면 제품마다 하루 함량을 나란히 볼 수 있어요</p>
+        <Link href="/explore" className="mt-5 flex h-11 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-white hover:bg-brand-800 hover:text-white">
+          성분 비교 시작하기 →
+        </Link>
+      </section>
+    );
   const { ing, rows, barMax, total } = data;
   return (
     <section aria-labelledby="preview-title" className="rounded-card border border-line bg-white p-6 shadow-search">
@@ -113,7 +123,7 @@ async function HeroPreview() {
         <h2 id="preview-title" className="text-lg font-extrabold text-ink">
           {PREVIEW} 1일 함량 비교
         </h2>
-        <span className="shrink-0 text-xs text-ink-muted">제품 {total.toLocaleString("ko-KR")}개 중</span>
+        <span className="shrink-0 text-xs text-ink-muted">판매 추정 제품 {total.toLocaleString("ko-KR")}개 중</span>
       </div>
       <p className="mt-1 text-xs text-ink-muted">구매 링크가 있는 제품부터 보여 드려요</p>
       <ul className="mt-4 flex flex-col divide-y divide-line-soft">
@@ -125,9 +135,12 @@ async function HeroPreview() {
                 <Link href={`/products/${item.id}`} className="truncate text-sm font-bold text-ink hover:text-brand-700 hover:underline">
                   {item.name}
                 </Link>
-                {/* 긴 제품명 옆에서 배지가 두 줄로 꺾이지 않게 */}
-                <span className="shrink-0 whitespace-nowrap">
-                  <BasisBadge basisCheck={item.basisCheck} explain={false} />
+                {/* 긴 제품명 옆에서 배지가 두 줄로 꺾이지 않게. 메인에는 배지 범례가 없어 설명을 펼칠 수 있게 둔다(DESIGN.md 7.3).
+                    오류 의심 값은 함량 칸이 "검수 대기"를 달아 겹치지 않게 뺀다(DESIGN.md 7.3.1) */}
+                <span className="flex shrink-0 gap-1.5 whitespace-nowrap">
+                  <BasisBadge basisCheck={item.basisCheck} />
+                  {item.parseStatus === "NEEDS_REVIEW" && !values.some((v) => v.exceedsUpperLimit) && <ReviewBadge />}
+                  {item.exportOnly && <ExportBadge />}
                 </span>
               </div>
               <div className="mt-1.5">
@@ -149,12 +162,18 @@ async function HeroPreview() {
 async function loadPreview() {
   try {
     const ing = (await getIngredients()).find((i) => i.name === PREVIEW);
-    if (!ing) return null;
+    if (!ing) {
+      console.error("메인 비교 맛보기: 사전에 없는 이름", PREVIEW);
+      return null;
+    }
     const res = await getExplore(`ingredient=${ing.id}&size=10&onSale=true`);
-    if ("error" in res) return null;
-    // 사진 있는 제품이 3개보다 적으면 사진 없는 제품도 섞는다
-    const withPhoto = res.data.items.filter((i) => i.imageUrl);
-    const items = (withPhoto.length >= TOP ? withPhoto : res.data.items).slice(0, TOP);
+    if ("error" in res) {
+      console.error("메인 비교 맛보기: 목록 조회 실패", res.error);
+      return null;
+    }
+    // 사진 있는 제품을 앞에 두고, 3개가 안 되면 사진 없는 제품으로 채운다(받은 순서는 유지)
+    const all = res.data.items;
+    const items = [...all.filter((i) => i.imageUrl), ...all.filter((i) => !i.imageUrl)].slice(0, TOP);
     if (items.length === 0) return null;
     const rows = items.map((item) => ({ item, values: item.amounts.find((a) => a.ingredientId === ing.id)?.values ?? [] }));
     return { ing, rows, barMax: barMaxOf(rows.map((r) => r.values), ing), total: res.data.totalCount };
