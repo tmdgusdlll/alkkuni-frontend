@@ -44,7 +44,7 @@ export function AmountCell({ values, ing, barMax }: { values: CompareAmount[]; i
 function DailyAmount({ value, unit, displayUnit }: { value: number; unit: string | null; displayUnit: string | null }) {
   const shown = displayAmount(value, unit, displayUnit);
   return (
-    <b className="text-lg font-extrabold whitespace-nowrap tabular-nums text-ink">
+    <b className="text-[22px] font-extrabold whitespace-nowrap tabular-nums text-ink">
       {shown.value}
       <small className="ml-0.5 text-xs font-medium text-ink-muted">{shown.unit}</small>
     </b>

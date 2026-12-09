@@ -76,32 +76,35 @@ async function ProductContent({ params }: { params: PageProps<"/products/[id]">[
         {/* 왼쪽: 제품 요약 */}
         <section className="max-lg:contents lg:sticky lg:top-8">
           <div>
-            {/* 사진이 없으면 제형 아이콘뿐이라 좁은 화면에서는 낮게 둔다. 사진은 어디서나 4:3 그대로 */}
+            {/* 사진이 없으면 제형 아이콘뿐이라 좁은 화면에서는 상자를 빼고 제품명 옆에 작은 아이콘만 둔다(2026-12-09 사용자).
+                사진은 어디서나 4:3 그대로 */}
             <div
               className={`relative flex items-center justify-center rounded-hero bg-brand-50 ${
-                p.imageUrl ? "aspect-[4/3]" : "h-28 lg:aspect-[4/3] lg:h-auto"
+                p.imageUrl ? "aspect-[4/3]" : "aspect-[4/3] max-lg:hidden"
               }`}
             >
               {p.imageUrl ? (
                 <FormIcon form={p.form} imageUrl={p.imageUrl} size={240} />
               ) : (
                 <>
-                  <span className="lg:hidden">
-                    <FormIcon form={p.form} size={64} />
-                  </span>
-                  <span className="max-lg:hidden">
-                    <FormIcon form={p.form} size={160} />
-                  </span>
+                  <FormIcon form={p.form} size={160} />
                   <span className="absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-xs text-ink-muted">이미지 준비 중</span>
                 </>
               )}
             </div>
-            {/* 브랜드는 제품명 바로 위, 제조사는 아래(DESIGN.md 9). 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 떼어 둔다 */}
-            <div className="mt-5">
-              <BrandLabel brand={p.brand} name={p.name} />
+            <div className={`flex items-center gap-3 ${p.imageUrl ? "mt-5" : "lg:mt-5"}`}>
+              {!p.imageUrl && (
+                <span className="shrink-0 lg:hidden">
+                  <FormIcon form={p.form} size={56} />
+                </span>
+              )}
+              {/* 브랜드는 제품명 바로 위, 제조사는 아래(DESIGN.md 9). 제조사는 위탁생산 회사라 브랜드처럼 보이지 않게 떼어 둔다 */}
+              <div className="min-w-0">
+                <BrandLabel brand={p.brand} name={p.name} />
+                <h1 className="text-2xl font-extrabold tracking-tight break-keep text-ink">{p.name}</h1>
+                {p.manufacturer && <p className="mt-1 text-sm text-ink-muted">제조사 {companyName(p.manufacturer)}</p>}
+              </div>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight break-keep text-ink">{p.name}</h1>
-            {p.manufacturer && <p className="mt-1 text-sm text-ink-muted">제조사 {companyName(p.manufacturer)}</p>}
             {(p.recalls.length > 0 || needsReview || p.exportOnly) && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {p.recalls.length > 0 && (
@@ -285,7 +288,7 @@ function IngredientRow({ g }: { g: DetailIngredient }) {
             {g.basisUnit}
           </span>
         ) : (
-          <b className="text-lg font-extrabold tabular-nums text-ink">
+          <b className="text-[22px] font-extrabold tabular-nums text-ink">
             {daily.value}
             <small className="ml-0.5 text-xs font-medium text-ink-muted">{daily.unit}</small>
           </b>
