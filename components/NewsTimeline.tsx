@@ -7,6 +7,8 @@ import type { NewsItem } from "@/types/api";
 
 // 1·2등급은 위해도가 높다. 등급은 원문("1등급" 등)이라 앞 글자로 본다
 const isSevere = (grade: string | null) => !!grade && (grade.startsWith("1") || grade.startsWith("2"));
+// 검색 비교용: 공백을 없애고 대문자로("비타민D" = "비타민 D", "gnc" = "GNC")
+const key = (s: string) => s.replace(/\s+/gu, "").toUpperCase();
 
 // /news 검색(제품명·제조사)과 등급 거르기(2026-12-09 사용자). 받은 한 페이지 안에서만 거른다.
 // ponytail: 화면 안 거르기라 한 페이지(50건)를 넘는 소식은 못 찾는다. 소식이 50건을 넘으면 백엔드 검색 조건으로 옮긴다
@@ -14,10 +16,11 @@ export function NewsTimeline({ items }: { items: NewsItem[] }) {
   const [q, setQ] = useState("");
   const [onlySevere, setOnlySevere] = useState(false);
   const severeCount = items.filter((n) => isSevere(n.grade)).length;
-  const word = q.trim();
-  const shown = items.filter(
-    (n) => (!onlySevere || isSevere(n.grade)) && (!word || n.title.includes(word) || (n.manufacturer ?? "").includes(word)),
-  );
+  const word = key(q);
+  // 제조사는 카드에 보이는 이름("(주)OO")과 원문("주식회사 OO") 둘 다로 찾는다
+  const matches = (n: NewsItem) =>
+    [n.title, n.manufacturer ?? "", n.manufacturer ? companyName(n.manufacturer) : ""].some((s) => key(s).includes(word));
+  const shown = items.filter((n) => (!onlySevere || isSevere(n.grade)) && (!word || matches(n)));
 
   return (
     <>

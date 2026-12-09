@@ -8,7 +8,7 @@ import { DrawerButton } from "@/components/DrawerButton";
 import { DvProgress } from "@/components/DvProgress";
 import { FormIcon } from "@/components/FormIcon";
 import { api } from "@/lib/api";
-import { breakNumbered, companyName, displayAmount, formatAmount, formatDate } from "@/lib/format";
+import { amountTextSize, breakNumbered, companyName, displayAmount, formatAmount, formatDate } from "@/lib/format";
 import type { DetailIngredient, DetailRecall, ProductDetailResponse, PurchaseLink } from "@/types/api";
 
 // 탭 제목과 본문이 같은 요청 안에서 한 번만 부르게 묶는다(api()가 timeout signal을 넘겨 fetch 자동 중복 제거를 믿지 않음).
@@ -288,7 +288,7 @@ function IngredientRow({ g }: { g: DetailIngredient }) {
             {g.basisUnit}
           </span>
         ) : (
-          <b className="text-[22px] font-extrabold tabular-nums text-ink">
+          <b className={`${amountTextSize(daily.value)} font-extrabold tabular-nums text-ink`}>
             {daily.value}
             <small className="ml-0.5 text-xs font-medium text-ink-muted">{daily.unit}</small>
           </b>

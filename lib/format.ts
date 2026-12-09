@@ -10,6 +10,12 @@ export function isMicro(unit: string | null, displayUnit: string | null) {
 }
 
 // 1일 함량 표시 값과 단위. 원문 값(amount/basis)은 성분표 그대로라 쓰지 않는다
+// 함량 숫자 크기(DESIGN.md "숫자와 단위"). 유산균 CFU처럼 10자를 넘는 값("450,000,000,000")은 22px이면
+// 폰 성분표에서 성분 이름을 밀어내 18px로 둔다
+export function amountTextSize(value: string) {
+  return value.length > 10 ? "text-lg" : "text-[22px]";
+}
+
 export function displayAmount(value: number, unit: string | null, displayUnit: string | null) {
   return { value: formatAmount(isMicro(unit, displayUnit) ? value * 1000 : value), unit: displayUnitOf(unit, displayUnit) };
 }
