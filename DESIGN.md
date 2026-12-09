@@ -95,7 +95,7 @@
 
 ### 숫자와 단위
 
-숫자는 크고 굵게, 단위는 작고 흐리게 써요. 표·카드·성분표의 1일 함량 숫자는 22px(2026-12-09, 18px에서 키움)이에요. 유산균 CFU처럼 10자를 넘는 값은 칸을 넘지 않게 18px로 둬요.
+숫자는 크고 굵게, 단위는 작고 흐리게 써요. 표·카드·성분표의 1일 함량 숫자는 22px(2026-12-09, 18px에서 키움)이에요. 유산균 CFU는 1억 이상이면 억 단위로 줄여요(450,000,000,000 → 4,500억 CFU).
 
 ```html
 <b class="tabular-nums text-2xl font-extrabold">25<small class="text-xs font-medium text-ink-muted">μg</small></b>

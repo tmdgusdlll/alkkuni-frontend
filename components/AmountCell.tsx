@@ -1,6 +1,6 @@
 import { AmountBar } from "@/components/AmountBar";
 import { OtherUnitBadge, ReviewBadge } from "@/components/badges";
-import { amountTextSize, displayAmount, formatAmount } from "@/lib/format";
+import { displayAmount, formatAmount } from "@/lib/format";
 import type { CompareAmount, IngredientItem } from "@/types/api";
 
 // 함량 칸이 판정에 쓰는 성분 정보. 목록(explore)·비교(compare) 응답의 성분 행에 둘 다 있다
@@ -25,8 +25,8 @@ export function AmountCell({ values, ing, barMax }: { values: CompareAmount[]; i
               {v.dailyAmount === null ? (
                 // 1일 함량을 계산하지 못한 행은 성분표 원문 값만
                 <span className="text-sm whitespace-nowrap text-ink-soft">
-                  {formatAmount(v.amount)}
-                  {v.unit} / {formatAmount(v.basisAmount)}
+                  {formatAmount(v.amount, v.unit)}
+                  {v.unit} / {formatAmount(v.basisAmount, v.basisUnit)}
                   {v.basisUnit}
                 </span>
               ) : (
@@ -44,7 +44,7 @@ export function AmountCell({ values, ing, barMax }: { values: CompareAmount[]; i
 function DailyAmount({ value, unit, displayUnit }: { value: number; unit: string | null; displayUnit: string | null }) {
   const shown = displayAmount(value, unit, displayUnit);
   return (
-    <b className={`${amountTextSize(shown.value)} font-extrabold whitespace-nowrap tabular-nums text-ink`}>
+    <b className="text-[22px] font-extrabold whitespace-nowrap tabular-nums text-ink">
       {shown.value}
       <small className="ml-0.5 text-xs font-medium text-ink-muted">{shown.unit}</small>
     </b>
