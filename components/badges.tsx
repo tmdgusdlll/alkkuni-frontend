@@ -20,7 +20,7 @@ export function BasisBadge({ basisCheck, explain = true }: { basisCheck: BasisCh
         표시 기준량
         <HelpIcon />
       </summary>
-      <p className="absolute right-0 top-full z-10 mt-1 w-56 rounded-tile border border-line bg-white p-3 text-xs text-ink-soft shadow-card">
+      <p className="absolute right-0 top-full z-10 mt-1 w-56 whitespace-normal rounded-tile border border-line bg-white p-3 text-xs text-ink-soft shadow-card">
         제품 성분표에 적힌 기준량당 함량이에요. 하루 섭취량과 같은지 확인하지 못했어요.
       </p>
     </details>
