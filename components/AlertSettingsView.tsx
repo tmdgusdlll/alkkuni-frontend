@@ -40,7 +40,7 @@ export function AlertSettingsView() {
       <MyPageSide me={me} active="alerts" />
       <div className="flex min-w-0 flex-col gap-6">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink">알림 설정</h1>
-        <RecallToggle me={me} onChange={(enabled) => setMe({ ...me, recallAlertEnabled: enabled })} show={show} />
+        <RecallToggle me={me} onChange={(enabled) => setMe((prev) => prev && { ...prev, recallAlertEnabled: enabled })} show={show} />
         <EmailForm me={me} reload={load} show={show} />
       </div>
       {toast}
@@ -68,15 +68,17 @@ function RecallToggle({ me, onChange, show }: { me: Me; onChange: (enabled: bool
   return (
     <section className="flex items-start gap-4 rounded-card border border-line p-5">
       <div className="min-w-0 flex-1 break-keep">
-        <h2 id="recall-alert-label" className="flex flex-wrap items-center gap-2 font-bold text-ink">
-          회수 알림 메일
+        <h2 className="flex flex-wrap items-center gap-2 font-bold text-ink">
+          {/* 스위치 이름은 제목 글자만. 배지 문구가 섞여 읽히지 않게 한다(PR #44 리뷰) */}
+          <span id="recall-alert-label">회수 알림 메일</span>
           {/* 발송 batch(백엔드 4단계 ③)가 나오면 뺀다 */}
           <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">발송 준비 중</span>
         </h2>
         <p className="mt-1 text-sm text-ink-muted">서랍에 담은 영양제가 식약처 회수 목록에 오르면 이메일로 알려 드려요.</p>
         {on && !me.emailVerified && <p className="mt-2 text-sm font-bold text-warn-fg">아래에서 받을 이메일을 확인해야 알림이 가요.</p>}
       </div>
-      {/* 켜짐·꺼짐 스위치. 화면 읽기 프로그램에는 switch로 알린다 */}
+      {/* 켜짐·꺼짐 스위치. 화면 읽기 프로그램에는 switch로 알린다.
+          누르는 영역은 44px(DESIGN.md 터치 영역), 보이는 막대는 안쪽 28px(PR #44 리뷰) */}
       <button
         type="button"
         role="switch"
@@ -84,12 +86,16 @@ function RecallToggle({ me, onChange, show }: { me: Me; onChange: (enabled: bool
         aria-labelledby="recall-alert-label"
         disabled={saving}
         onClick={toggle}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 motion-reduce:transition-none ${on ? "bg-brand-700" : "bg-neutral-fg/40"}`}
+        className="-my-2 grid h-11 w-14 shrink-0 place-items-center disabled:opacity-60"
       >
         <span
           aria-hidden="true"
-          className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${on ? "translate-x-5" : ""}`}
-        />
+          className={`relative h-7 w-12 rounded-full transition-colors motion-reduce:transition-none ${on ? "bg-brand-700" : "bg-neutral-fg/40"}`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${on ? "translate-x-5" : ""}`}
+          />
+        </span>
       </button>
     </section>
   );
@@ -120,7 +126,7 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
     // 이미 확인된 같은 주소: 메일 없이 알림 받을 주소로 정해진다
     if (status === 204) {
       setEmail("");
-      show({ text: "이미 확인된 주소예요. 이 주소로 알려 드릴게요." });
+      show({ text: "이미 확인된 주소예요." });
       return reload();
     }
     if (code === "EMAIL_SEND_TOO_SOON") return setError("확인 메일은 1분에 한 번, 하루 5번까지 보낼 수 있어요. 잠시 뒤 다시 시도해 주세요.");

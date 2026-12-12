@@ -102,6 +102,10 @@ export default function PrivacyPage() {
               <td>Amazon Web Services</td>
               <td>콘텐츠 전송과 보안(CloudFront·WAF). 접속 IP와 요청 정보가 이용자와 가까운 AWS 중계 서버를 거치며, 이 서버가 해외에 있을 수 있어요</td>
             </tr>
+            <tr>
+              <td>Amazon Web Services</td>
+              <td>이메일 발송(이메일 확인 메일, 회수 알림. Amazon SES 서울 리전)</td>
+            </tr>
           </tbody>
         </table>
       </section>
