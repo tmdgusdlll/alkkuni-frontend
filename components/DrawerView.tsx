@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AlertEmailBanner, needsAlertConfirm } from "@/components/AlertEmailPrompt";
 import { FormIcon } from "@/components/FormIcon";
 import { LoadError } from "@/components/LoadError";
 import { MyPageSide } from "@/components/MyPageSide";
@@ -76,6 +77,10 @@ export function DrawerView() {
       <MyPageSide me={me} active="drawer" />
       <div className="min-w-0">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink">내 서랍</h1>
+        {/* 담은 제품이 있는데 알림 주소를 확정하지 않았으면 메일이 가지 않아 알린다 */}
+        {items.length > 0 && needsAlertConfirm(me) && (
+          <AlertEmailBanner me={me} show={show} onConfirmed={() => setData((d) => d && { ...d, me: { ...d.me, alertEmailConfirmed: true } })} />
+        )}
         {items.length === 0 ? (
           <Empty />
         ) : (

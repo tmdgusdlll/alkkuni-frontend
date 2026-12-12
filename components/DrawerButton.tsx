@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AlertEmailDialog, takeAlertPrompt } from "@/components/AlertEmailPrompt";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
 import { drawerWrite, goLogin } from "@/lib/session";
-import type { DrawerResponse } from "@/types/api";
+import type { DrawerResponse, Me } from "@/types/api";
 
 // 제품 상세 "서랍에 담기" / "담음"(2026-12-07 시안 ③). 비로그인으로 누르면 로그인 뒤 이 화면으로 돌아온다(자동으로 담지는 않는다).
 // 담겼는지는 브라우저에서 서랍 목록으로 본다(세션 쿠키가 브라우저에만 있다). 비로그인은 401이라 "담기"로 둔다
@@ -12,6 +13,8 @@ export function DrawerButton({ productId }: { productId: number }) {
   // undefined: 확인 중
   const [saved, setSaved] = useState<boolean | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  // 알림 주소 확정 전 회원이 처음 담았을 때 띄우는 모달(AlertEmailPrompt)
+  const [prompt, setPrompt] = useState<Me | null>(null);
   const [toast, show] = useToast();
 
   useEffect(() => {
@@ -23,11 +26,20 @@ export function DrawerButton({ productId }: { productId: number }) {
   async function toggle() {
     setBusy(true);
     const status = await drawerWrite(saved ? "DELETE" : "PUT", productId);
+    if (status === 204 && !saved) {
+      // 담은 뒤 알림 주소 확정 여부를 본다. 못 읽으면 그냥 토스트.
+      // 확인이 끝날 때까지 버튼을 막는다. 그 사이 빼면 뺀 뒤에 "담았어요" 모달이 뜬다(PR #45 리뷰)
+      const me = await api<Me>("/api/me").catch(() => null);
+      setBusy(false);
+      setSaved(true);
+      if (me && "data" in me && takeAlertPrompt(me.data)) return setPrompt(me.data);
+      return show({ text: "서랍에 담았어요.", action: { label: "서랍 보기", href: "/my/drawer" } });
+    }
     setBusy(false);
     if (status === 401) return goLogin();
     if (status === 204) {
-      setSaved(!saved);
-      return show(saved ? { text: "서랍에서 뺐어요." } : { text: "서랍에 담았어요.", action: { label: "서랍 보기", href: "/my/drawer" } });
+      setSaved(false);
+      return show({ text: "서랍에서 뺐어요." });
     }
     if (status === 409) return show({ text: "서랍은 20개까지 담을 수 있어요.", action: { label: "서랍 정리하기", href: "/my/drawer" } });
     show({ text: "잠시 뒤 다시 시도해 주세요." });
@@ -56,6 +68,7 @@ export function DrawerButton({ productId }: { productId: number }) {
         </svg>
         {saved ? "담음" : "서랍에 담기"}
       </button>
+      {prompt && <AlertEmailDialog me={prompt} onClose={() => setPrompt(null)} show={show} />}
       {toast}
     </>
   );

@@ -6,7 +6,7 @@ const MENU = [
   { key: "alerts", label: "알림 설정", href: "/my/alerts" },
 ] as const;
 
-const PROVIDER = {
+export const PROVIDER = {
   KAKAO: { label: "카카오", mark: "K", tone: "bg-[#FEE500] text-black/85" },
   NAVER: { label: "네이버", mark: "N", tone: "bg-[#03C75A] text-white" },
   GOOGLE: { label: "Google", mark: "G", tone: "border border-line bg-white text-ink" },
@@ -50,4 +50,9 @@ export function MyPageSide({ me, active }: { me: Me; active: "drawer" | "alerts"
       </nav>
     </aside>
   );
+}
+
+// 확정 전 주소의 출처 안내("카카오 계정 이메일이에요")
+export function providerEmailNote(me: Me) {
+  return `${me.provider ? PROVIDER[me.provider].label : "로그인한"} 계정 이메일이에요.`;
 }
