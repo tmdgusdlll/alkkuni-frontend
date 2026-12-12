@@ -26,15 +26,20 @@ export function DrawerButton({ productId }: { productId: number }) {
   async function toggle() {
     setBusy(true);
     const status = await drawerWrite(saved ? "DELETE" : "PUT", productId);
+    if (status === 204 && !saved) {
+      // 담은 뒤 알림 주소 확정 여부를 본다. 못 읽으면 그냥 토스트.
+      // 확인이 끝날 때까지 버튼을 막는다. 그 사이 빼면 뺀 뒤에 "담았어요" 모달이 뜬다(PR #45 리뷰)
+      const me = await api<Me>("/api/me").catch(() => null);
+      setBusy(false);
+      setSaved(true);
+      if (me && "data" in me && takeAlertPrompt(me.data)) return setPrompt(me.data);
+      return show({ text: "서랍에 담았어요.", action: { label: "서랍 보기", href: "/my/drawer" } });
+    }
     setBusy(false);
     if (status === 401) return goLogin();
     if (status === 204) {
-      setSaved(!saved);
-      if (saved) return show({ text: "서랍에서 뺐어요." });
-      // 담은 뒤 알림 주소 확정 여부를 본다. 못 읽으면 그냥 토스트
-      const me = await api<Me>("/api/me").catch(() => null);
-      if (me && "data" in me && takeAlertPrompt(me.data)) return setPrompt(me.data);
-      return show({ text: "서랍에 담았어요.", action: { label: "서랍 보기", href: "/my/drawer" } });
+      setSaved(false);
+      return show({ text: "서랍에서 뺐어요." });
     }
     if (status === 409) return show({ text: "서랍은 20개까지 담을 수 있어요.", action: { label: "서랍 정리하기", href: "/my/drawer" } });
     show({ text: "잠시 뒤 다시 시도해 주세요." });

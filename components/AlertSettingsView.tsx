@@ -75,7 +75,7 @@ function RecallToggle({ me, onChange, show }: { me: Me; onChange: (enabled: bool
           <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">발송 준비 중</span>
         </h2>
         <p className="mt-1 text-sm text-ink-muted">서랍에 담은 영양제가 식약처 회수 목록에 오르면 이메일로 알려 드려요.</p>
-        {on && !me.alertEmailConfirmed && <p className="mt-2 text-sm font-bold text-warn-fg">아래에서 받을 이메일을 확인해야 알림이 가요.</p>}
+        {on && me.alertEmailConfirmed === false && <p className="mt-2 text-sm font-bold text-warn-fg">아래에서 받을 이메일을 확인해야 알림이 가요.</p>}
       </div>
       {/* 켜짐·꺼짐 스위치. 화면 읽기 프로그램에는 switch로 알린다.
           누르는 영역은 44px(DESIGN.md 터치 영역), 보이는 막대는 안쪽 28px(PR #44 리뷰) */}
@@ -110,13 +110,15 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   // 제공자 주소가 확정 전이면 "이 주소로 받기"가 주 버튼이고, 새 주소 보내기는 테두리 버튼으로 내린다
-  const pending = me.email !== null && me.emailVerified && !me.alertEmailConfirmed;
+  const pending = me.email !== null && me.emailVerified && me.alertEmailConfirmed === false;
 
   async function confirm() {
     setConfirming(true);
     const status = await confirmAlertEmail(me.email!);
     setConfirming(false);
     if (status === 401) return goLogin();
+    // 화면을 연 뒤 주소가 바뀌었으면 확인 메일이 간다(202)
+    if (status === 202) return show({ text: "이 주소로 확인 메일을 보냈어요. 메일의 링크를 눌러 주세요." });
     if (status !== 204) return show({ text: "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." });
     show({ text: "이 주소로 회수 알림을 보내 드릴게요." });
     reload();
@@ -140,7 +142,7 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
     if (status === 204) {
       setEmail("");
       // 확정 전 제공자 주소를 그대로 입력해도 확정된다
-      show({ text: me.alertEmailConfirmed ? "이미 확인된 주소예요." : "이 주소로 회수 알림을 보내 드릴게요." });
+      show({ text: me.alertEmailConfirmed !== false ? "이미 확인된 주소예요." : "이 주소로 회수 알림을 보내 드릴게요." });
       return reload();
     }
     if (code === "EMAIL_SEND_TOO_SOON") return setError("확인 메일은 1분에 한 번, 하루 5번까지 보낼 수 있어요. 잠시 뒤 다시 시도해 주세요.");
@@ -151,7 +153,7 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
   return (
     <section className="rounded-card border border-line p-5">
       <h2 className="font-bold text-ink">알림 받을 이메일</h2>
-      {me.email && me.emailVerified && me.alertEmailConfirmed ? (
+      {me.email && me.emailVerified && me.alertEmailConfirmed !== false ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-ink">
           <span className="break-all">{me.email}</span>
           <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok-fg">확인됨</span>

@@ -24,12 +24,18 @@ export function BellIcon({ className = "size-5" }: { className?: string }) {
 // 확정할 수 있는 주소(제공자가 확인해 준 주소)가 있는지. 없으면 알림 설정에서 직접 입력해야 한다
 const hasVerified = (me: Me) => me.email !== null && me.emailVerified;
 
-// 이번 담기에서 모달을 띄울지. 확정 전이고 아직 한 번도 묻지 않았으면 띄우고 물었다고 적는다
+// 확정을 물을 회원인지. 알림을 꺼 둔 회원은 확정해도 메일이 가지 않아 묻지 않는다.
+// 필드가 없으면(백엔드가 아직 옛 버전) 묻지 않는다: === false로만 본다(PR #45 리뷰)
+export const needsAlertConfirm = (me: Me) => me.recallAlertEnabled && me.alertEmailConfirmed === false;
+
+// 이번 담기에서 모달을 띄울지. 물을 회원이고 이 회원에게 아직 한 번도 묻지 않았으면 띄우고 물었다고 적는다.
+// 키는 회원별이다. 같은 브라우저에서 다른 계정으로 들어와도 그 계정에 한 번은 묻는다(PR #45 리뷰)
 export function takeAlertPrompt(me: Me): boolean {
-  if (me.alertEmailConfirmed) return false;
+  if (!needsAlertConfirm(me)) return false;
+  const key = `${PROMPTED_KEY}.${me.id}`;
   try {
-    if (localStorage.getItem(PROMPTED_KEY)) return false;
-    localStorage.setItem(PROMPTED_KEY, "1");
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
   } catch {
     // 저장소를 못 쓰는 브라우저(사생활 보호 모드 등)는 묻지 않는다. 내 서랍 배너·알림 설정에서 확정할 수 있다
     return false;
@@ -42,6 +48,8 @@ async function confirm(me: Me, onDone: () => void, onError: (text: string) => vo
   const status = await confirmAlertEmail(me.email!);
   if (status === 401) return goLogin();
   if (status === 204) return onDone();
+  // 화면을 연 뒤 주소가 바뀌었으면 백엔드가 같은 주소가 아니라고 보고 확인 메일을 보낸다(202)
+  if (status === 202) return onError("이 주소로 확인 메일을 보냈어요. 메일의 링크를 눌러 주세요.");
   onError("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
 }
 
@@ -49,6 +57,8 @@ async function confirm(me: Me, onDone: () => void, onError: (text: string) => vo
 export function AlertEmailDialog({ me, onClose, show }: { me: Me; onClose: () => void; show: (t: { text: string }) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
+  // 확정 실패 안내. 모달 밖 토스트는 backdrop 아래에 깔려 보이지도 읽히지도 않아 모달 안에 띄운다(PR #45 리뷰)
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -64,8 +74,13 @@ export function AlertEmailDialog({ me, onClose, show }: { me: Me; onClose: () =>
       ref={ref}
       aria-labelledby="alert-email-title"
       onClose={onClose}
-      // 바깥(뒤 어두운 곳) 클릭이면 닫는다. 대화 상자 안을 누르면 target이 안쪽 요소다
-      onClick={(e) => e.target === e.currentTarget && close()}
+      // 바깥(뒤 어두운 곳) 클릭이면 닫는다. target만 보면 카드 안 여백을 눌러도 dialog라 닫혀 좌표로 본다(PR #45 리뷰).
+      // 키보드로 누른 버튼 클릭은 좌표가 0이라 target이 dialog일 때만 본다
+      onClick={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+      }}
       className="pop m-auto w-[min(24rem,calc(100%-3rem))] rounded-2xl bg-white p-6 text-center text-ink shadow-xl backdrop:bg-ink/40"
     >
       <span aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-tile bg-brand-50 text-brand-700">
@@ -88,13 +103,14 @@ export function AlertEmailDialog({ me, onClose, show }: { me: Me; onClose: () =>
             disabled={busy}
             onClick={async () => {
               setBusy(true);
+              setError(null);
               await confirm(
                 me,
                 () => {
                   close();
                   show({ text: "이 주소로 회수 알림을 보내 드릴게요." });
                 },
-                (text) => show({ text }),
+                setError,
               );
               setBusy(false);
             }}
@@ -102,6 +118,11 @@ export function AlertEmailDialog({ me, onClose, show }: { me: Me; onClose: () =>
           >
             이 주소로 받기
           </button>
+          {error && (
+            <p role="alert" className="mt-2 text-sm font-bold break-keep text-recall-fg">
+              {error}
+            </p>
+          )}
           <div className="mt-2 flex gap-2">
             <Link href="/my/alerts" className={`${secondary} grid place-items-center`}>
               다른 주소로
