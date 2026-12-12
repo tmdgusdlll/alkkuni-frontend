@@ -11,8 +11,10 @@ export type Me = {
   id: number;
   nickname: string | null;
   email: string | null;
-  // false면 회수 알림을 받을 확인된 주소가 아직 없다(직접 입력·확인은 백엔드 4단계)
+  // false면 회수 알림을 받을 확인된 주소가 아직 없다. 직접 입력은 PUT /api/me/email → 확인 메일 링크(/email/verify)
   emailVerified: boolean;
+  // 회수 알림 받기(PUT /api/me/recall-alert). 꺼져 있거나 emailVerified가 false면 메일이 가지 않는다
+  recallAlertEnabled: boolean;
   role: "USER" | "ADMIN";
   // 로그인한 제공자. 제공자마다 따로 가입돼(계정을 합치지 않음) 다른 제공자로 들어오면 서랍이 비어 보여 프로필에 알려 준다
   provider: "KAKAO" | "NAVER" | "GOOGLE" | null;

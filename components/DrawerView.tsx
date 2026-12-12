@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FormIcon } from "@/components/FormIcon";
 import { LoadError } from "@/components/LoadError";
+import { MyPageSide } from "@/components/MyPageSide";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
 import { displayAmount, splitBrandName } from "@/lib/format";
@@ -72,7 +73,7 @@ export function DrawerView() {
   const items = drawer.items;
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[260px_1fr]">
-      <Profile me={me} />
+      <MyPageSide me={me} active="drawer" />
       <div className="min-w-0">
         <h1 className="text-3xl font-extrabold tracking-tight text-ink">내 서랍</h1>
         {items.length === 0 ? (
@@ -112,48 +113,6 @@ export function DrawerView() {
       </div>
       {toast}
     </div>
-  );
-}
-
-const PROVIDER = {
-  KAKAO: { label: "카카오", mark: "K", tone: "bg-[#FEE500] text-black/85" },
-  NAVER: { label: "네이버", mark: "N", tone: "bg-[#03C75A] text-white" },
-  GOOGLE: { label: "Google", mark: "G", tone: "border border-line bg-white text-ink" },
-};
-
-// 왼쪽 프로필·메뉴. 계정 관리는 헤더 아바타 메뉴에 있다(2026-12-07 사용자)
-function Profile({ me }: { me: Me }) {
-  const name = me.nickname ?? "회원";
-  const provider = me.provider && PROVIDER[me.provider];
-  return (
-    <aside className="flex flex-col gap-3">
-      <div className="flex items-center gap-3 rounded-card bg-surface p-5">
-        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-lime-bg text-lg font-bold text-lime-fg">
-          {[...name][0]}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate font-bold text-ink">{name}</p>
-          {/* 제공자별로 따로 가입돼 다른 제공자로 들어오면 서랍이 비어 보여 알려 준다 */}
-          {provider && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-muted">
-              <span aria-hidden="true" className={`grid size-4 place-items-center rounded-full text-[10px] font-extrabold ${provider.tone}`}>
-                {provider.mark}
-              </span>
-              {provider.label} 로그인
-            </p>
-          )}
-        </div>
-      </div>
-      <nav aria-label="마이페이지" className="flex flex-col gap-1 text-[15px]">
-        <span aria-current="page" className="rounded-xl bg-brand-50 px-4 py-3 font-bold text-brand-700">
-          내 서랍
-        </span>
-        <span className="flex items-center gap-2 px-4 py-3 text-ink-muted">
-          알림 설정
-          <span className="ml-auto rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>
-        </span>
-      </nav>
-    </aside>
   );
 }
 

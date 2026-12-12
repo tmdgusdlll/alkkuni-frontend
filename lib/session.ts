@@ -32,3 +32,23 @@ export async function drawerWrite(method: "PUT" | "DELETE", productId: number): 
     return 0;
   }
 }
+
+// 로그인한 회원의 JSON 쓰기 요청(PUT 등). 상태 코드와 에러 코드를 돌려준다(0은 네트워크 오류).
+// XSRF 쿠키가 아직 없으면 drawerWrite처럼 /api/me로 먼저 만든다
+export async function memberWrite(method: "PUT" | "POST", path: string, body: unknown): Promise<{ status: number; code?: string }> {
+  try {
+    if (!("X-XSRF-TOKEN" in xsrfHeaders())) {
+      const me = await fetch("/api/me");
+      if (!me.ok) return { status: me.status };
+    }
+    const res = await fetch(path, {
+      method,
+      headers: { ...xsrfHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const code = res.ok ? undefined : await res.json().then((b) => b?.error?.code as string | undefined, () => undefined);
+    return { status: res.status, code };
+  } catch {
+    return { status: 0 };
+  }
+}

@@ -7,10 +7,10 @@ export const metadata: Metadata = {
 };
 
 // 개인정보 보호법 제30조 처리방침. 항목은 실제 저장하는 것만 적는다(백엔드 Member·SocialAccount·Spring Session, 2026-12-06 기준).
-// 저장 항목이나 보관 기간이 바뀌면(4단계 알림 이메일 직접 입력, 서랍, 탈퇴 기능) 이 문서와 시행일을 같이 고친다
+// 저장 항목이나 보관 기간이 바뀌면 이 문서와 시행일을 같이 고친다. 2026-12-12: 회수 알림 이메일 직접 입력·알림 받기 설정을 더함(백엔드 V29)
 export default function PrivacyPage() {
   return (
-    <LegalPage title="개인정보처리방침" effectiveDate="2026.12.07">
+    <LegalPage title="개인정보처리방침" effectiveDate="2026.12.12">
       <p>
         알꾼이(이하 &ldquo;서비스&rdquo;)는 개인정보 보호법에 따라 이용자의 개인정보를 보호하고, 관련 고충을 빠르게 처리하기 위해
         다음과 같이 개인정보처리방침을 둡니다.
@@ -31,7 +31,12 @@ export default function PrivacyPage() {
             <tr>
               <td>소셜 로그인(필수)</td>
               <td>로그인한 서비스(카카오·네이버·Google)와 그 서비스의 회원 식별값, 이메일 주소, 이메일 인증 여부</td>
-              <td>회원 식별, 로그인, 회수 알림 등 안내 발송(기능 제공 시)</td>
+              <td>회원 식별, 로그인, 회수 알림 발송</td>
+            </tr>
+            <tr>
+              <td>회수 알림(선택)</td>
+              <td>알림 받을 이메일 주소(직접 입력한 경우), 회수 알림 받기 여부, 확인 메일 발송 기록</td>
+              <td>서랍에 담은 제품의 회수 알림 발송, 입력한 주소가 본인 것인지 확인, 확인 메일 남용 방지</td>
             </tr>
             <tr>
               <td>소셜 로그인(선택)</td>
@@ -96,6 +101,10 @@ export default function PrivacyPage() {
             <tr>
               <td>Amazon Web Services</td>
               <td>콘텐츠 전송과 보안(CloudFront·WAF). 접속 IP와 요청 정보가 이용자와 가까운 AWS 중계 서버를 거치며, 이 서버가 해외에 있을 수 있어요</td>
+            </tr>
+            <tr>
+              <td>Amazon Web Services</td>
+              <td>이메일 발송(이메일 확인 메일, 회수 알림. Amazon SES 서울 리전)</td>
             </tr>
           </tbody>
         </table>
