@@ -15,6 +15,8 @@ export type Me = {
   emailVerified: boolean;
   // 회수 알림 받기(PUT /api/me/recall-alert). 꺼져 있거나 emailVerified가 false면 메일이 가지 않는다
   recallAlertEnabled: boolean;
+  // 회원이 이 주소를 알림 받을 곳으로 확정했는지. 제공자 주소는 "이 주소로 받기"(confirmAlertEmail)를 눌러야 true가 되고, 그 전엔 메일이 가지 않는다
+  alertEmailConfirmed: boolean;
   role: "USER" | "ADMIN";
   // 로그인한 제공자. 제공자마다 따로 가입돼(계정을 합치지 않음) 다른 제공자로 들어오면 서랍이 비어 보여 프로필에 알려 준다
   provider: "KAKAO" | "NAVER" | "GOOGLE" | null;

@@ -52,3 +52,9 @@ export async function memberWrite(method: "PUT" | "POST", path: string, body: un
     return { status: 0 };
   }
 }
+
+// 제공자가 준(이미 확인된) 주소를 회수 알림 받을 곳으로 확정한다. 같은 주소로 PUT /api/me/email을 보내면 메일 없이 204다(백엔드 ADR-007 수정 2).
+// 상태 코드를 돌려준다(204 성공, 401 비로그인)
+export async function confirmAlertEmail(email: string): Promise<number> {
+  return (await memberWrite("PUT", "/api/me/email", { email })).status;
+}

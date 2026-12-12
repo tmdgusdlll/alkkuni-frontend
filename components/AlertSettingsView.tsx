@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { LoadError } from "@/components/LoadError";
-import { MyPageSide } from "@/components/MyPageSide";
+import { MyPageSide, providerEmailNote } from "@/components/MyPageSide";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
-import { goLogin, memberWrite } from "@/lib/session";
+import { confirmAlertEmail, goLogin, memberWrite } from "@/lib/session";
 import type { Me } from "@/types/api";
 
 // 알림 설정 본문(백엔드 4단계 ②). 지금 상태는 GET /api/me(email·emailVerified·recallAlertEnabled)로 본다.
@@ -75,7 +75,7 @@ function RecallToggle({ me, onChange, show }: { me: Me; onChange: (enabled: bool
           <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">발송 준비 중</span>
         </h2>
         <p className="mt-1 text-sm text-ink-muted">서랍에 담은 영양제가 식약처 회수 목록에 오르면 이메일로 알려 드려요.</p>
-        {on && !me.emailVerified && <p className="mt-2 text-sm font-bold text-warn-fg">아래에서 받을 이메일을 확인해야 알림이 가요.</p>}
+        {on && !me.alertEmailConfirmed && <p className="mt-2 text-sm font-bold text-warn-fg">아래에서 받을 이메일을 확인해야 알림이 가요.</p>}
       </div>
       {/* 켜짐·꺼짐 스위치. 화면 읽기 프로그램에는 switch로 알린다.
           누르는 영역은 44px(DESIGN.md 터치 영역), 보이는 막대는 안쪽 28px(PR #44 리뷰) */}
@@ -108,6 +108,19 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
   // 확인 메일을 보낸 주소. 링크를 누르기 전까지 안내를 띄운다
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  // 제공자 주소가 확정 전이면 "이 주소로 받기"가 주 버튼이고, 새 주소 보내기는 테두리 버튼으로 내린다
+  const pending = me.email !== null && me.emailVerified && !me.alertEmailConfirmed;
+
+  async function confirm() {
+    setConfirming(true);
+    const status = await confirmAlertEmail(me.email!);
+    setConfirming(false);
+    if (status === 401) return goLogin();
+    if (status !== 204) return show({ text: "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." });
+    show({ text: "이 주소로 회수 알림을 보내 드릴게요." });
+    reload();
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -126,7 +139,8 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
     // 이미 확인된 같은 주소: 메일 없이 알림 받을 주소로 정해진다
     if (status === 204) {
       setEmail("");
-      show({ text: "이미 확인된 주소예요." });
+      // 확정 전 제공자 주소를 그대로 입력해도 확정된다
+      show({ text: me.alertEmailConfirmed ? "이미 확인된 주소예요." : "이 주소로 회수 알림을 보내 드릴게요." });
       return reload();
     }
     if (code === "EMAIL_SEND_TOO_SOON") return setError("확인 메일은 1분에 한 번, 하루 5번까지 보낼 수 있어요. 잠시 뒤 다시 시도해 주세요.");
@@ -137,16 +151,34 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
   return (
     <section className="rounded-card border border-line p-5">
       <h2 className="font-bold text-ink">알림 받을 이메일</h2>
-      {me.email && me.emailVerified ? (
+      {me.email && me.emailVerified && me.alertEmailConfirmed ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-ink">
           <span className="break-all">{me.email}</span>
           <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-bold text-ok-fg">확인됨</span>
         </p>
+      ) : me.email && me.emailVerified ? (
+        // 제공자가 준 주소: 회원이 한 번 확정해야 알림이 간다(백엔드 ADR-007 수정 2)
+        <div className="mt-3 rounded-xl bg-brand-50 p-4">
+          <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
+            <span className="break-all">{me.email}</span>
+            <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">확인 전</span>
+          </p>
+          <p className="mt-1 text-sm break-keep text-ink-soft">{providerEmailNote(me)} 이 주소로 회수 알림을 받을까요?</p>
+          <button
+            type="button"
+            disabled={confirming}
+            onClick={confirm}
+            className="mt-3 h-11 rounded-xl bg-brand-700 px-5 font-bold whitespace-nowrap text-white hover:bg-brand-800 disabled:opacity-60"
+          >
+            이 주소로 받기
+          </button>
+        </div>
       ) : (
         <p className="mt-2 text-sm break-keep text-ink-muted">아직 알림 받을 주소가 없어요. 이메일을 입력하고 확인 메일의 링크를 눌러 주세요.</p>
       )}
+      {pending && <p className="mt-4 text-sm break-keep text-ink-muted">다른 주소로 받으려면 입력하고 확인 메일의 링크를 눌러 주세요.</p>}
 
-      <form onSubmit={submit} className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+      <form onSubmit={submit} className={`${pending ? "mt-2" : "mt-4"} grid gap-2 sm:grid-cols-[1fr_auto]`}>
         <label htmlFor="alert-email" className="sr-only">
           새 이메일 주소
         </label>
@@ -166,7 +198,9 @@ function EmailForm({ me, reload, show }: { me: Me; reload: () => void; show: Sho
         <button
           type="submit"
           disabled={sending}
-          className="h-11 shrink-0 rounded-xl bg-brand-700 px-5 font-bold whitespace-nowrap text-white hover:bg-brand-800 disabled:opacity-60"
+          className={`h-11 shrink-0 rounded-xl px-5 font-bold whitespace-nowrap disabled:opacity-60 ${
+            pending ? "border border-brand-700 bg-white text-brand-700 hover:bg-brand-50" : "bg-brand-700 text-white hover:bg-brand-800"
+          }`}
         >
           {sending ? "보내는 중…" : "확인 메일 보내기"}
         </button>
