@@ -120,6 +120,17 @@ function Account({ me, onLogout }: { me: Me | null | undefined; onLogout: (messa
         <p className="truncate px-3 pt-2 font-bold">{name}</p>
         {me.email && <p className="truncate px-3 text-sm text-ink-muted">{me.email}</p>}
         <hr className="my-2 border-line-soft" />
+        {/* 관리자에게만 보인다(2026-12-13 사용자). 숨김은 편의이고 보호는 API가 한다.
+            popoverTarget은 링크에 붙지 않아, 화면 이동 뒤에도 헤더가 남아 열려 있지 않게 직접 닫는다 */}
+        {me.role === "ADMIN" && (
+          <Link
+            href="/admin/recalls"
+            onClick={() => document.getElementById("account-menu")?.hidePopover()}
+            className="block rounded-lg px-3 py-2 text-ink-soft hover:bg-surface hover:text-ink"
+          >
+            관리자
+          </Link>
+        )}
         {/* 계정 관리(탈퇴)는 백엔드 3단계 C 뒤에 연다(2026-12-07 사용자: 프로필 메뉴에 둔다) */}
         <p className="flex items-center px-3 py-2 text-ink-muted">
           계정 관리
