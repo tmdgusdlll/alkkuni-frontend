@@ -280,3 +280,24 @@ export type NewsItem = {
   date: string | null;
 };
 export type NewsResponse = { totalCount: number; items: NewsItem[] };
+
+// GET /api/admin/recalls?status= (admin/AdminRecallResponse.kt). ADMIN만, no-store.
+// LINKED 탭은 자동 연결(AUTO_MATCHED)과 관리자 확정(CONFIRMED)을 합친다
+export type AdminRecallTab = "PENDING_REVIEW" | "NO_MATCH" | "LINKED";
+export type AdminProductRef = { id: number; name: string; manufacturer: string | null; reportNo: string | null };
+export type AdminRecallItem = {
+  id: number;
+  productName: string;
+  manufacturer: string | null;
+  reportNo: string | null;
+  reason: string | null;
+  expiryText: string | null;
+  registeredAt: string | null;
+  grade: string | null;
+  listStatus: string;
+  matchStatus: "PENDING_REVIEW" | "NO_MATCH" | "AUTO_MATCHED" | "CONFIRMED" | null;
+  matchedAt: string | null;
+  linkedProduct: AdminProductRef | null;
+  // 대기(PENDING) 후보만, 유사도 높은 순
+  candidates: { id: number; score: number; product: AdminProductRef }[];
+};
