@@ -50,13 +50,14 @@ export function AdminRecallsView() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 한 번만 부른다
   useEffect(() => void load(), []);
 
-  // 쓰기 요청 하나. 성공이면 true. 409는 다른 탭·새벽 매칭이 먼저 처리한 것이라 목록을 새로 부른다
+  // 쓰기 요청 하나. 성공이면 true. 409는 다른 탭·새벽 매칭이 먼저 처리한 것이라 목록을 새로 부른다.
+  // 404도 같다: 다른 후보가 연결되면 백엔드가 나머지 대기 후보 행을 지워 그 후보 id가 없어진다(PR #46 리뷰)
   async function write(path: string): Promise<boolean> {
     const { status, code } = await memberWrite("POST", path, undefined);
     if (status === 204) return true;
     if (status === 401) goLogin();
     else if (status === 403) show({ text: "관리자 권한이 없어요." });
-    else if (code === "ADMIN_ALREADY_PROCESSED" || status === 409) show({ text: "이미 처리된 회수예요. 목록을 새로 불러왔어요." });
+    else if (code === "ADMIN_ALREADY_PROCESSED" || status === 409 || status === 404) show({ text: "이미 처리된 회수예요. 목록을 새로 불러왔어요." });
     else show({ text: "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." });
     return false;
   }
@@ -241,11 +242,14 @@ async function fetchLists(): Promise<Lists | "login" | "home"> {
   if (!("data" in me)) return "login";
   if (me.data.role !== "ADMIN") return "home";
   const res = await Promise.all(TABS.map((t) => api<{ items: AdminRecallItem[] }>(`/api/admin/recalls?status=${t.key}`)));
-  // 관리자 세션은 30분 무활동이면 끊긴다. 목록 중 하나라도 401·403이면 로그인부터 다시
+  // 관리자 세션은 30분 무활동이면 끊긴다. 401·403이면 로그인부터 다시, 다른 4xx는 불러오기 오류로(PR #46 리뷰)
   const lists: Partial<Lists> = {};
   for (const [i, t] of TABS.entries()) {
     const r = res[i];
-    if (!("data" in r)) return "login";
+    if (!("data" in r)) {
+      if (r.error.code === "UNAUTHORIZED" || r.error.code === "FORBIDDEN") return "login";
+      throw new Error(`관리자 회수 목록 오류: ${r.error.code}`);
+    }
     lists[t.key] = r.data.items;
   }
   return lists as Lists;
@@ -260,7 +264,7 @@ function RecallBox({ r }: { r: AdminRecallItem }) {
     ["제조사", r.manufacturer ?? "—"],
     ["신고번호", r.reportNo ?? <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">없음</span>],
     ["유통기한", r.expiryText ?? "—"],
-    ["등록일", `${day(r.registeredAt)}${r.grade ? ` · ${r.grade}등급` : ""}`],
+    ["등록일", `${day(r.registeredAt)}${r.grade ? ` · ${r.grade}` : ""}`],
   ];
   return (
     <div className="border-recall-border bg-recall-bg p-5 md:border-r">
@@ -331,7 +335,9 @@ function ConfirmDialog({ c, onClose }: { c: Confirm; onClose: () => void }) {
           onClick={async () => {
             setBusy(true);
             await c.run();
-            ref.current?.close();
+            // 다시 불러오기가 실패하면 화면이 LoadError로 바뀌어 dialog가 close 이벤트 없이 사라진다.
+            // close 이벤트에 기대지 않고 직접 지워, 다시 시도 뒤 같은 확인 창이 또 뜨지 않게 한다(PR #46 리뷰)
+            onClose();
           }}
           className={c.danger ? danger : primary}
         >
