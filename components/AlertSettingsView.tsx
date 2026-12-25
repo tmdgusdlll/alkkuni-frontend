@@ -68,11 +68,8 @@ function RecallToggle({ me, onChange, show }: { me: Me; onChange: (enabled: bool
   return (
     <section className="flex items-start gap-4 rounded-card border border-line p-5">
       <div className="min-w-0 flex-1 break-keep">
-        <h2 className="flex flex-wrap items-center gap-2 font-bold text-ink">
-          {/* 스위치 이름은 제목 글자만. 배지 문구가 섞여 읽히지 않게 한다(PR #44 리뷰) */}
-          <span id="recall-alert-label">회수 알림 메일</span>
-          {/* 발송 batch(백엔드 4단계 ③)가 나오면 뺀다 */}
-          <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">발송 준비 중</span>
+        <h2 id="recall-alert-label" className="font-bold text-ink">
+          회수 알림 메일
         </h2>
         <p className="mt-1 text-sm text-ink-muted">서랍에 담은 영양제가 식약처 회수 목록에 오르면 이메일로 알려 드려요.</p>
         {on && me.alertEmailConfirmed === false && <p className="mt-2 text-sm font-bold text-warn-fg">아래에서 받을 이메일을 확인해야 알림이 가요.</p>}
