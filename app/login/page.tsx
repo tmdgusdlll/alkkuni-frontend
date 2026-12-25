@@ -16,7 +16,6 @@ export default function LoginPage() {
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">로그인하고 내 영양제를 챙겨요</h1>
         <p className="mt-2 text-ink-soft">검색과 성분 비교는 로그인 없이 쓸 수 있어요.</p>
         <ul className="mt-6 space-y-4">
-          {/* "준비 중" 배지는 기능이 열리면 뺀다(docs/PROGRESS.md "준비 중 문구 걷기") */}
           {/* 아이콘·색은 메인 바로가기(app/page.tsx SHORTCUTS)와 같다 */}
           <Benefit
             tone="bg-ok-bg text-ok-fg"
@@ -28,7 +27,6 @@ export default function LoginPage() {
             }
             title="내 서랍"
             desc="먹고 있는 영양제를 담아 두고 한곳에서 봐요."
-            ready
           />
           <Benefit
             tone="bg-recall-bg text-recall-icon"
@@ -45,7 +43,7 @@ export default function LoginPage() {
   );
 }
 
-function Benefit({ tone, icon, title, desc, ready }: { tone: string; icon: React.ReactNode; title: string; desc: string; ready?: boolean }) {
+function Benefit({ tone, icon, title, desc }: { tone: string; icon: React.ReactNode; title: string; desc: string }) {
   return (
     <li className="flex gap-3">
       <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${tone}`}>
@@ -54,10 +52,7 @@ function Benefit({ tone, icon, title, desc, ready }: { tone: string; icon: React
         </svg>
       </span>
       <div>
-        <p className="flex items-center gap-2 font-bold text-ink">
-          {title}
-          {!ready && <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-fg">준비 중</span>}
-        </p>
+        <p className="font-bold text-ink">{title}</p>
         <p className="mt-0.5 text-sm text-ink-muted">{desc}</p>
       </div>
     </li>

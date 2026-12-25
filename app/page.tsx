@@ -298,7 +298,7 @@ async function TopProducts({ ing, result }: { ing: IngredientItem; result: Promi
 }
 
 // 초안 1번 바로가기 5칸. 기능이 없는 칸은 DESIGN.md 7.7 "준비 중"(점선 + 노랑 배지, 링크 없음).
-// 기능이 생기면 href를 채운다(내 서랍·회수 알림은 로그인 뒤, AI 도우미는 API 뒤)
+// 기능이 생기면 href를 채운다(남은 것은 AI 도우미, API 뒤)
 const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; icon: React.ReactNode }[] = [
   {
     title: "성분 비교",
@@ -335,6 +335,7 @@ const SHORTCUTS: { title: string; desc: string; href?: string; tone: string; ico
   {
     title: "회수 알림",
     desc: "이메일로 바로",
+    href: "/my/alerts",
     tone: "bg-recall-bg text-recall-icon",
     icon: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4" />,
   },
