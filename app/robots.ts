@@ -31,6 +31,9 @@ export default function robots(): MetadataRoute.Robots {
       // 맨 /explore는 sitemap에 넣는 화면이라 열어 둔다.
       // allow: "/"는 쓰지 않는다. 기본이 허용이고, 첫 일치 규칙을 쓰는 크롤러는 Allow: /에 먼저 걸린다
       { userAgent: "*", disallow: ["/explore?", "/search?"] },
+      // Meta AI 검색 수집기. 위 "*" 규칙이 있는데도 /explore?를 약 하루에 3만 8천 건 불러 이름을 직접 적는다(2026-12-25).
+      // AI 검색 봇이라 나머지 화면은 열어 둔다. 이래도 지키지 않으면 백엔드 Nginx가 /explore를 403으로 막는다
+      { userAgent: "meta-webindexer", disallow: ["/explore?", "/search?"] },
     ],
     sitemap: "https://kuromi.click/sitemap.xml",
   };

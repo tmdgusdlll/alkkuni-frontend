@@ -144,6 +144,10 @@ API가 이미 있는 공개 화면부터 만든다. 로그인이 필요한 화�
 
 ## 작업 로그
 
+### 2026-12-25 (Meta 수집기, `fix/robots-meta-webindexer`)
+- Meta AI 검색 수집기(`meta-webindexer`)가 약 하루에 38,134건을 불렀고 38,095건이 `/explore?` 조합 주소였다. `*` 규칙으로 이미 막혀 있는데도 와서 `robots.txt`에 이름을 직접 적었다. 지킬지는 확인 필요(Meta 문서상 반영에 최대 24시간)
+- 전체를 막지 않은 이유: AI 검색 봇은 방문자를 데려올 수 있어 열어 두기로 했다(2026-12-05). 강제로 막는 것은 백엔드 Nginx가 맡는다(백엔드 `fix/block-meta-webindexer`)
+
 ### 2026-12-25 (favicon.ico, `feat/favicon-ico`, PR #49)
 - Search Console이 `/favicon.ico?favicon.117ezoe8m31dk.ico`를 404로 알렸다. 2026-12-06에 기본 N 아이콘(`app/favicon.ico`)을 지우고 `icon.svg`만 남겨(`c82d700`), 구글이 기억하던 예전 주소가 404가 된 것으로 보인다. 쿼리와 상관없이 같은 파일을 내려주므로 예전 주소도 200이 된다(로컬 확인). 배포 뒤 Search Console에서 "수정 결과 확인"을 누른다
 - `app/favicon.ico`(16·32·48·96px)를 더했다. 사용자가 준 파일을 그대로 복사했고, `app/icon.svg`와 같은 그림이라 SVG도 그대로 둔다. `<link>`는 Next가 자동으로 붙인다
